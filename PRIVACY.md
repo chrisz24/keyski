@@ -1,8 +1,8 @@
 # Keyski privacy policy
 
-Effective December 14, 2026 · Mac version 0.2.0
+Effective December 14, 2026 · Mac version 0.3.0
 
-Keyski processes keyboard and window events on your Mac. It sends no data to the developer, uses no analytics or advertising SDKs, and requires no Keyski account.
+Keyski processes keyboard and window events on your Mac. It uses no analytics or advertising SDKs and requires no Keyski account.
 
 ## While Keyski runs
 
@@ -19,6 +19,12 @@ Recorded shortcuts, app identifiers, exceptions, notes and window settings are s
 ## Optional iCloud Drive
 
 If you turn on sync, Keyski writes shortcuts and notes to `iCloud Drive/Keyski/rules.json`. You can include snapping settings. Apple's iCloud Drive transfers the file under your Apple Account. Keyski does not receive your Apple password. Other Macs using that account can read the file.
+
+## Software updates
+
+Sparkle checks updates.chrisziko.net over HTTPS once a day while Keyski is running and when you choose Check for Updates. The server receives your IP address, the requested file and standard request information such as the app and updater versions. Downloads also request the selected release archive. System profiling is off. Keyski sends no keystrokes, menu titles, shortcuts or documents with these requests.
+
+Turn off daily checks in Settings → General → Software Updates to check only on request. Automatic downloads and installation are optional and off by default.
 
 ## Your controls
 

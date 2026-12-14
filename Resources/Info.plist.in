@@ -35,5 +35,27 @@
 	<!-- Menu bar app: no Dock icon until the window is opened (the app switches its activation policy). -->
 	<key>LSUIElement</key>
 	<true/>
+	<!-- In-app updates (Sparkle). Builds are signed with the private half of SUPublicEDKey, so the
+	     server hosting the feed cannot ship an update of its own. A fork needs its own pair. -->
+	<key>SUFeedURL</key>
+	<string>https://updates.chrisziko.net/keyski/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>mO/IDI5okH/Vq8Ji1x5zB4s0j28U9MD+znnBL5UNGSk=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SUAllowsKeyRotationBeforeExtraction</key>
+	<false/>
+	<key>SUAllowsPackageUpdates</key>
+	<false/>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
 </dict>
 </plist>

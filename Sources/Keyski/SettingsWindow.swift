@@ -126,6 +126,7 @@ private struct GeneralPane: View {
                      : "Keyski starts quietly in the menu bar, so your shortcuts work from the moment you log in.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            if !model.environment.isDemo { UpdateSettings() }
             if DebugLog.isEnabled {
                 Section {
                     LabeledContent("Shortcut log") {

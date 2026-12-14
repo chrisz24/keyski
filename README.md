@@ -23,18 +23,20 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-Requires macOS 26 or later on Apple silicon or Intel. Download [**Keyski-0.2.0.zip**](https://github.com/chrisz24/keyski/releases/download/v0.2.0/Keyski-0.2.0.zip), unzip it, move **Keyski.app** to Applications and open it. You do not need Xcode. Allow Accessibility when prompted. [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+Requires macOS 26 or later on Apple silicon or Intel. Download [**Keyski-0.3.0.zip**](https://github.com/chrisz24/keyski/releases/download/v0.3.0/Keyski-0.3.0.zip), unzip it, move **Keyski.app** to Applications and open it. You do not need Xcode. Allow Accessibility when prompted. [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 Try a first shortcut in TextEdit. Add TextEdit in the sidebar, click **Add Shortcut**, record ⌃⌥K on the left and ⌘A on the right. Type a few words in TextEdit and press ⌃⌥K. The text should be selected. Pause Keyski from the menu bar to try the original keys again.
 
-Updates are manual. Quit Keyski, replace the app in Applications and reopen it. Your rules stay in Application Support. Export a copy before upgrading.
+**Upgrading from 0.2.0 or earlier?** Quit Keyski, replace the app in Applications and reopen it once. Your rules stay in Application Support.
+
+From 0.3.0, Keyski checks daily while running. Choose **Check for Updates…** from the menu bar to check now. Under **Settings → General → Software Updates**, you can turn checks off or opt into automatic downloads and installation. Keyski uses [Sparkle](https://sparkle-project.org/) to verify signed updates from updates.chrisziko.net.
 
 ## Source availability
 
 The source is published for inspection. All rights reserved. You can use the official app for free at home and at work, including for paid work. See [LICENSE](LICENSE) for terms.
 
 ## Permission
-Keyski needs **Accessibility** (System Settings › Privacy & Security › Accessibility). The first-run sheet has a button that opens that pane and updates by itself once Keyski is on. Input Monitoring is only asked for if macOS refuses the event tap after Accessibility is granted. Keyski makes no network connections and keeps no record of what you type (the opt-in debug log below is the one exception, and it never holds plain typing).
+Keyski needs **Accessibility** (System Settings › Privacy & Security › Accessibility). The first-run sheet has a button that opens that pane and updates by itself once Keyski is on. Input Monitoring is only asked for if macOS refuses the event tap after Accessibility is granted. Keyski keeps no record of what you type (the opt-in debug log below is the one exception, and it never holds plain typing).
 
 ## How it works
 - A `CGEventTap` (session level, head insert) on its own thread sees key-down, key-up and flags-changed events. A matching trigger is swallowed and the mapped key is posted at the HID level (Chrome and its web apps ignore shortcuts posted at the session level), tagged in the event's source user data (`KEYSKI`), so when it comes back through the tap Keyski lets it pass: remaps never chain.
@@ -51,7 +53,7 @@ Keyski needs **Accessibility** (System Settings › Privacy & Security › Acces
 - Esc can't be recorded as a trigger (it cancels recording); edit the JSON if you need it.
 
 ## Security and privacy
-- No network access of its own. iCloud sync is a file in iCloud Drive › Keyski, read and written with file coordination; Apple's iCloud Drive moves it. The copy last seen is kept as `rules.json.icloud-base` (0600, next to rules.json) so edits made on two Macs merge correctly after a relaunch; turning sync off deletes it.
+- iCloud sync is a file in iCloud Drive › Keyski, read and written with file coordination; Apple's iCloud Drive moves it. The copy last seen is kept as `rules.json.icloud-base` (0600, next to rules.json) so edits made on two Macs merge correctly after a relaunch; turning sync off deletes it.
 - Nothing you type is stored. Keyski logs only its own health to the unified log (subsystem `com.zikopoulos.keyski`: engine start/stop, tap timeouts, sync and save problems), never keys: `log show --predicate 'subsystem == "com.zikopoulos.keyski"' --last 1h`.
 - Debug log (development builds only, off by default): `defaults write com.zikopoulos.keyski debugLog -bool YES`, then relaunch. Writes `~/Library/Logs/Keyski/engine.log` (mode 0600) with one line per key-down Keyski acted on or that was held with ⌘/⌃, never plain typing or ⌥ characters. Started afresh after 7 days or 1 MB; Settings › General shows it with a Delete button while it's on. `make release` builds without it.
 - Backups: before iCloud replaces your shortcuts, and before an import that replaces them, the old file is copied to `rules.json.<reason>-<date>` (e.g. `rules.json.before-import-…`) (newest 5 kept).

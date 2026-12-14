@@ -14,6 +14,8 @@ Only enable this if Keyski requests it after Accessibility is on. Under **Privac
 
 ## Optional settings
 
+- **Software Updates** in Settings → General checks updates.chrisziko.net daily while Keyski is running. Automatic installation is opt-in. If the server is unreachable, your shortcuts keep working. Use **Check for Updates…** to retry.
+
 - **Open at Login** starts Keyski when you sign in. Turn it off in Keyski or under **System Settings → General → Login Items & Extensions**.
 - **iCloud Sync** needs iCloud Drive on Macs signed in to the same Apple Account. In **Keyski Settings → iCloud**, enable sync and review which copy to keep if prompted. Disable sync on each Mac to stop sharing. Local shortcuts still work. See [Privacy](PRIVACY.md) for file removal.
 - **Window snapping** can overlap with macOS tiling. Choose one during setup. If you turn off macOS tiling, you can restore it in **System Settings → Desktop & Dock → Windows**. Quitting Keyski alone does not restore that setting.

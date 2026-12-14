@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if !model.environment.isDemo { AppUpdater.shared.start() }
         NSApp.mainMenu = makeMainMenu()
         if !model.environment.isDemo { setUpStatusItem() }  // One menu bar icon, the real app's.
         model.openSettings = { [weak self] in self?.showSettings() }
@@ -175,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             item.target = self
             menu.addItem(item)
         }
+        AppUpdater.shared.addCheckItem(to: menu)
         menu.addItem(withTitle: "Open Keyski…", action: #selector(showWindow), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Keyski", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -243,6 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "About Keyski", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        AppUpdater.shared.addCheckItem(to: appMenu)
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())

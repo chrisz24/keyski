@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-14
+
+- Check for signed updates daily or use Check for Updates… in the menu bar.
+- Choose whether to download and install updates automatically in Settings → General. Automatic installation is off by default.
+- Install this version manually if you have 0.2.0 or earlier.
+
 ## 0.2.0 — 2026-12-14
 
 - Assign keyboard shortcuts to app menu commands. Search by title or submenu, then record the keys. Update all Macs before syncing menu shortcuts.
