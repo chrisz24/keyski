@@ -1,0 +1,112 @@
+{
+  "apps" : {
+    "com.google.Chrome.app.chat" : "Google Chat"
+  },
+  "isPaused" : true,
+  "rules" : [
+    {
+      "action" : {
+        "display" : "⌘H",
+        "keyCode" : 4,
+        "modifiers" : [
+          "command"
+        ]
+      },
+      "id" : "00000000-0000-0000-0000-000000000001",
+      "isEnabled" : true,
+      "note" : "Close → hide in Chat",
+      "scope" : {
+        "apps" : [
+          "com.google.Chrome.app.chat"
+        ]
+      },
+      "trigger" : {
+        "display" : "⌘W",
+        "keyCode" : 13,
+        "modifiers" : [
+          "command"
+        ]
+      }
+    },
+    {
+      "action" : "disable",
+      "id" : "00000000-0000-0000-0000-000000000002",
+      "isEnabled" : false,
+      "note" : "",
+      "scope" : {
+        "allApps" : true,
+        "except" : [
+          "com.apple.finder"
+        ]
+      },
+      "trigger" : {
+        "display" : "⌘Q",
+        "keyCode" : 12,
+        "modifiers" : [
+          "command"
+        ]
+      }
+    },
+    {
+      "action" : {
+        "window" : "leftHalf"
+      },
+      "id" : "00000000-0000-0000-0000-000000000003",
+      "isEnabled" : true,
+      "note" : "",
+      "scope" : {
+        "allApps" : true,
+        "except" : [
+
+        ]
+      },
+      "trigger" : {
+        "display" : "⌃⌥←",
+        "keyCode" : 123,
+        "modifiers" : [
+          "control",
+          "option"
+        ]
+      }
+    },
+    {
+      "action" : {
+        "display" : "⌥⇧1",
+        "keyCode" : 18,
+        "modifiers" : [
+          "option",
+          "shift"
+        ]
+      },
+      "id" : "00000000-0000-0000-0000-000000000004",
+      "isEnabled" : true,
+      "note" : "",
+      "scope" : {
+        "allApps" : true,
+        "except" : [
+
+        ]
+      },
+      "trigger" : {
+        "display" : "F5",
+        "keyCode" : 96,
+        "modifiers" : [
+
+        ]
+      }
+    }
+  ],
+  "snapping" : {
+    "enabled" : true,
+    "zones" : {
+      "bottomLeft" : "bottomLeft",
+      "bottomRight" : "bottomRight",
+      "left" : "firstThird",
+      "right" : "rightHalf",
+      "top" : "maximize",
+      "topLeft" : "topLeft",
+      "topRight" : "topRight"
+    }
+  },
+  "version" : 1
+}

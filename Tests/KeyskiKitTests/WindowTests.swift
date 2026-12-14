@@ -1,0 +1,130 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import KeyskiKit
+
+@Suite("Window layouts")
+struct WindowLayoutTests {
+    /// A 1440×900 screen with a 25 pt menu bar.
+    let visible = CGRect(x: 0, y: 25, width: 1440, height: 875)
+    let somewhere = CGRect(x: 300, y: 200, width: 800, height: 500)
+
+    @Test func halvesAndQuarters() {
+        #expect(WindowAction.leftHalf.frame(current: somewhere, visible: visible) == CGRect(x: 0, y: 25, width: 720, height: 875))
+        #expect(WindowAction.rightHalf.frame(current: somewhere, visible: visible) == CGRect(x: 720, y: 25, width: 720, height: 875))
+        #expect(WindowAction.bottomHalf.frame(current: somewhere, visible: visible) == CGRect(x: 0, y: 463, width: 1440, height: 437))
+        #expect(WindowAction.bottomRight.frame(current: somewhere, visible: visible) == CGRect(x: 720, y: 463, width: 720, height: 437))
+    }
+
+    @Test func thirdsTileTheScreenWithoutGaps() {
+        let a = WindowAction.firstThird.frame(current: somewhere, visible: visible)!
+        let b = WindowAction.centerThird.frame(current: somewhere, visible: visible)!
+        let c = WindowAction.lastThird.frame(current: somewhere, visible: visible)!
+        #expect(a.maxX == b.minX && b.maxX == c.minX && c.maxX == visible.maxX)
+        #expect(WindowAction.lastTwoThirds.frame(current: somewhere, visible: visible) == CGRect(x: 480, y: 25, width: 960, height: 875))
+    }
+
+    @Test func repeatingAHalfCyclesItsWidth() {
+        let half = WindowAction.leftHalf.frame(current: somewhere, visible: visible)!
+        let twoThirds = WindowAction.leftHalf.frame(current: half, visible: visible)!
+        let third = WindowAction.leftHalf.frame(current: twoThirds, visible: visible)!
+        #expect(twoThirds.width == 960)
+        #expect(third.width == 480)
+        #expect(WindowAction.leftHalf.frame(current: third, visible: visible) == half)
+        // A window that rounds its size (a terminal) still counts as being at the half.
+        let rounded = CGRect(x: half.minX, y: half.minY, width: half.width - 7, height: half.height - 11)
+        #expect(WindowAction.leftHalf.frame(current: rounded, visible: visible)!.width == 960)
+        // Drag-to-snap doesn't cycle.
+        #expect(WindowAction.leftHalf.frame(current: half, visible: visible, cycle: false) == half)
+    }
+
+    @Test func centerKeepsSizeAndFitsTheScreen() {
+        #expect(WindowAction.center.frame(current: somewhere, visible: visible) == CGRect(x: 320, y: 213, width: 800, height: 500))
+        let huge = CGRect(x: 0, y: 0, width: 3000, height: 2000)
+        #expect(WindowAction.center.frame(current: huge, visible: visible) == visible)
+    }
+
+    @Test func fullHeightKeepsColumn() {
+        #expect(WindowAction.maximizeHeight.frame(current: somewhere, visible: visible) == CGRect(x: 300, y: 25, width: 800, height: 875))
+    }
+
+    @Test func multiScreenActionsNeedTheApp() {
+        #expect(WindowAction.restore.frame(current: somewhere, visible: visible) == nil)
+        #expect(WindowAction.nextDisplay.frame(current: somewhere, visible: visible) == nil)
+    }
+
+    @Test func movingToAnotherScreenKeepsRelativePlace() {
+        let big = CGRect(x: 1440, y: 0, width: 2560, height: 1440)
+        let moved = WindowAction.move(CGRect(x: 0, y: 25, width: 720, height: 875), from: visible, to: big)
+        #expect(moved == CGRect(x: 1440, y: 0, width: 1280, height: 1440))
+    }
+}
+
+@Suite("Snap zones")
+struct SnapZoneTests {
+    let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+    @Test func edgesAndCorners() {
+        #expect(SnapZone.zone(at: CGPoint(x: 0, y: 450), in: screen) == .left)
+        #expect(SnapZone.zone(at: CGPoint(x: 1439, y: 450), in: screen) == .right)
+        #expect(SnapZone.zone(at: CGPoint(x: 700, y: 0), in: screen) == .top)
+        #expect(SnapZone.zone(at: CGPoint(x: 700, y: 899), in: screen) == .bottom)
+        #expect(SnapZone.zone(at: CGPoint(x: 0, y: 10), in: screen) == .topLeft)
+        #expect(SnapZone.zone(at: CGPoint(x: 20, y: 0), in: screen) == .topLeft)
+        #expect(SnapZone.zone(at: CGPoint(x: 1439, y: 890), in: screen) == .bottomRight)
+        #expect(SnapZone.zone(at: CGPoint(x: 700, y: 450), in: screen) == nil)
+    }
+
+    @Test func secondScreenUsesItsOwnEdges() {
+        let right = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        #expect(SnapZone.zone(at: CGPoint(x: 1441, y: 500), in: right) == .left)
+        #expect(SnapZone.zone(at: CGPoint(x: 100, y: 500), in: right) == nil)
+    }
+}
+
+@Suite("Window rules")
+struct WindowRuleTests {
+    @Test func windowActionJSONRoundTrips() throws {
+        let rule = Rule(trigger: KeyCombo(keyCode: 123, modifiers: [.control, .option]), action: .window(.leftHalf))
+        var doc = KeyskiDocument(rules: [rule])
+        doc.snapping.zones[.bottom] = .bottomHalf
+        doc.snapping.zones[.top] = nil
+        let data = try RuleStore.encode(doc)
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.contains("\"window\" : \"leftHalf\""))
+        let back = try RuleStore.decode(data)
+        #expect(back == doc)
+        #expect(back.snapping.zones[.top] == nil)
+    }
+
+    @Test func olderFilesGetDefaultSnapping() throws {
+        let back = try RuleStore.decode(Data(#"{"version":1,"rules":[]}"#.utf8))
+        #expect(back.snapping == SnapSettings())
+        #expect(back.snapping.zones[.left] == .leftHalf)
+    }
+
+    /// An unknown zone or action comes from a newer Keyski: the file is left alone (never saved over without it).
+    @Test func unknownZoneNamesLeaveTheFileAlone() {
+        let json = #"{"version":1,"snapping":{"enabled":false,"zones":{"left":"rightHalf","middle":"x"}}}"#
+        #expect(throws: KeyskiDocumentError.self) { try RuleStore.decode(Data(json.utf8)) }
+        let known = try? RuleStore.decode(Data(#"{"version":1,"snapping":{"enabled":false,"zones":{"left":"rightHalf"}}}"#.utf8))
+        #expect(known?.snapping == SnapSettings(isEnabled: false, zones: [.left: .rightHalf]))
+    }
+
+    @Test func windowShortcutFiresOncePerPress() {
+        let trigger = KeyCombo(keyCode: 123, modifiers: [.control, .option])
+        var remapper = Remapper(index: RuleIndex(rules: [Rule(trigger: trigger, action: .window(.leftHalf))]))
+        #expect(remapper.handle(KeyEvent(.down, keyCode: 123, modifiers: [.control, .option]), frontmostApp: nil) == .window(.leftHalf))
+        #expect(remapper.handle(KeyEvent(.down, keyCode: 123, modifiers: [.control, .option], isRepeat: true), frontmostApp: nil) == .swallow)
+        #expect(remapper.handle(KeyEvent(.up, keyCode: 123, modifiers: []), frontmostApp: nil) == .swallow)
+    }
+
+    @Test func recommendedShortcutsSkipKeysInUse() {
+        var doc = KeyskiDocument(rules: [Rule(trigger: KeyCombo(keyCode: 123, modifiers: [.control, .option]), action: .disable)])
+        let added = doc.addRecommendedWindowShortcuts()
+        #expect(added == RecommendedWindowShortcuts.all.count - 1)
+        #expect(doc.windowRules.count == added)
+        #expect(doc.addRecommendedWindowShortcuts() == 0)
+        #expect(Set(RecommendedWindowShortcuts.all.map(\.0)).count == RecommendedWindowShortcuts.all.count)
+    }
+}

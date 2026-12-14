@@ -1,0 +1,38 @@
+# Changelog
+
+## Unreleased
+
+## 0.2.0 — 2026-12-14
+
+- Assign keyboard shortcuts to app menu commands. Search by title or submenu, then record the keys. Update all Macs before syncing menu shortcuts.
+
+## 0.1.0 — 2026-12-12
+First version: remap keys and key combos per app or system-wide, move windows by shortcut or by dragging, and keep it all working over remote desktop.
+
+### Remapping
+- Remap a key or combo to another combo, or turn a shortcut off, in all apps (with exceptions) or only in chosen apps; app shortcuts win over All Apps ones.
+- Modifier toggles (⌃ ⌥ ⇧ ⌘) beside every key field; rows read as plain "keys → keys", with the chips on hover or while recording, and one ⋯ button per row.
+- App pages: "Change in <App>…" copies an All Apps shortcut into the app; unfinished All Apps shortcuts are hidden there and tagged "Unfinished"; remove an app from the page's ⋯ menu or with ⌫ in the sidebar.
+- Remapped keys are posted at the HID level, so Chrome and its web apps (Google Chat…) accept them, and rules for Chromium web apps apply even when macOS reports the browser as frontmost.
+- One Active / Paused switch, a menu bar item that shows the last shortcut used, and a warning naming the app when Secure Input stops every shortcut.
+
+### Windows
+- Shortcuts that move the front window: halves (½ → ⅔ → ⅓ cycling), quarters, thirds, fill, center, restore, next/previous display; one-click recommended set. They live on the Windows page only.
+- Drag-to-snap with a preview and per-zone settings, and a "Turn Off macOS Tiling" button when macOS's own edge tiling would act too.
+
+### Remote desktop
+- Remote Desktop Support per service (Jump Desktop, Screen Sharing, Chrome Remote Desktop), each with its changes described and switchable; while "Don't remap keys from this service" is on, the other changes fade out.
+- Jump Desktop: ⇧⌥ + number shortcuts work from an iPad/iPhone (Jump sends them as F1–F10).
+
+### iCloud sync and your shortcuts file
+- Optional sync through a plain file in iCloud Drive: edits from two Macs are merged, a copy Keyski can't read is never overwritten without asking, and a backup is kept before iCloud replaces your shortcuts.
+- Rules files with duplicate IDs or modifier-only keys are cleaned up on load. A file from a newer Keyski (a higher format, or an action, snap zone or modifier this version doesn't know) is left untouched and never saved over, and iCloud sync pauses until the newer Keyski is back. An unreadable file is set aside as a dated backup, and with sync on the iCloud shortcuts are restored rather than wiped.
+- Import and export.
+
+### App
+- First-run setup for Accessibility (and Input Monitoring when macOS needs it), with help when a stale System Settings entry blocks it, Open at Login offered when setup finishes, and a note when macOS's own edge tiling would act alongside drag-to-snap.
+- Settings window with a sidebar: General, Permissions, Remote Desktop, iCloud Sync, Shortcuts File, About (version, build number and the commit it was built from).
+- `make release`: universal (Apple silicon + Intel) Developer ID build from a clean tree, every zip archived in dist/archive; `make notarize` on request.
+
+### Development builds only
+- `--selftest` (end-to-end check of the event tap), `--demo`, `--capture DIR`, `--rules-file` and the opt-in debug log of shortcut decisions (never plain typing). `make verify` runs the tests and the self-test. None of these are in `make release` builds.

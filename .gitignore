@@ -1,0 +1,6 @@
+.build/
+dist/
+Resources/AppIcon.iconset/
+.DS_Store
+.swiftpm/
+local.mk
