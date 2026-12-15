@@ -2,6 +2,8 @@
 
 A small Mac menu bar app that remaps keys and key combinations, everywhere or per app, and moves windows with shortcuts or by dragging them to a screen edge. A clean UI: no gestures, no scripting.
 
+[**Download Keyski 0.3.0 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.3.0/Keyski-0.3.0.dmg) · macOS 26 or later · Apple silicon and Intel
+
 ## What it does
 - **Rules**: a shortcut (say ⌃⌥K) becomes another shortcut (⇧⌘L), or does nothing (turn off ⌘Q).
 - **Where**: *All Apps* (system-wide, optionally except some apps) or *only in* one or more apps, matched by bundle ID.
@@ -23,7 +25,9 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-Requires macOS 26 or later on Apple silicon or Intel. Download [**Keyski-0.3.0.zip**](https://github.com/chrisz24/keyski/releases/download/v0.3.0/Keyski-0.3.0.zip), unzip it, move **Keyski.app** to Applications and open it. You do not need Xcode. Allow Accessibility when prompted. [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[**Download Keyski 0.3.0 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.3.0/Keyski-0.3.0.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
+
+[Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 Try a first shortcut in TextEdit. Add TextEdit in the sidebar, click **Add Shortcut**, record ⌃⌥K on the left and ⌘A on the right. Type a few words in TextEdit and press ⌃⌥K. The text should be selected. Pause Keyski from the menu bar to try the original keys again.
 
