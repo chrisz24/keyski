@@ -138,12 +138,66 @@ enum SelfTest {
                        Seen(keyCode: F19, down: false, modifiers: [], isRepeat: false, tagged: false)])
 
         results += windowChecks()
+        results += syncChecks()
 
         var lines = results.map { name, ok, got in "\(ok ? "PASS" : "FAIL"): \(name)\(ok ? "" : "  — saw: [\(got)]")" }
         let failed = results.filter { !$0.1 }.count
         lines.append(failed == 0 ? "selftest: all \(results.count) checks passed" : "selftest: \(failed) of \(results.count) checks failed")
         report(lines)
         return failed == 0 ? 0 : 1
+    }
+
+    /// Exercise the controller against a delayed placeholder in a disposable Drive.
+    static func syncChecks() -> [(String, Bool, String)] {
+        let env = AppEnvironment.demo()
+        let root = env.iCloudDriveURL.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sync = CloudSyncController(environment: env, localURL: root.appendingPathComponent("local.json"))
+        let folder = env.cloudURL.deletingLastPathComponent()
+        let placeholder = folder.appendingPathComponent(".rules.json.icloud")
+        func wait(_ done: () -> Bool) -> Bool {
+            let deadline = Date().addingTimeInterval(3)
+            while !done(), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.03)) }
+            return done()
+        }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data().write(to: placeholder)
+            var local = KeyskiDocument(rules: [])
+            let cloud = KeyskiDocument(rules: [Rule(trigger: KeyCombo(keyCode: 105), action: .disable)])
+            sync.currentDocument = { local }
+            sync.apply = { local = $0 }
+            var error: String?
+            func start() {
+                sync.prepareToEnable { _, copy in
+                    error = sync.enable(.useCloud, cloud: copy)
+                } failed: { error = $0 }
+            }
+            start()
+            let visible = wait { sync.progress?.contains("Downloading") == true }
+            sync.cancelSetup()
+            let cancelled = sync.progress == nil && !sync.isEnabled
+            start()
+            let resumed = wait { sync.progress?.contains("Downloading") == true }
+            try RuleStore.encode(cloud).write(to: env.cloudURL)
+            try FileManager.default.removeItem(at: placeholder)
+            let applied = wait { sync.isEnabled && sync.progress == nil } && local == cloud
+            sync.syncNow()
+            let manual = sync.progress != nil && wait { sync.progress == nil }
+            local.rules = []
+            sync.schedulePush()
+            let saved = wait {
+                guard let data = try? Data(contentsOf: env.cloudURL) else { return false }
+                return (try? RuleStore.decode(data)) == local && sync.progress == nil
+            }
+            sync.disable()
+            return [("iCloud download shows progress and cancels", visible && cancelled, error ?? ""),
+                    ("iCloud setup resumes when the file arrives", resumed && applied, error ?? ""),
+                    ("Sync Now clears progress", manual, error ?? ""),
+                    ("iCloud saves local edits", saved, error ?? "")]
+        } catch {
+            return [("iCloud sync progress", false, error.localizedDescription)]
+        }
     }
 
     /// Moves a window of a helper process (this binary with `--selftest-window`) through the Accessibility

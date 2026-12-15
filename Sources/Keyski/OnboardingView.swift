@@ -275,6 +275,26 @@ private struct RemoteServiceIcon: View {
     }
 }
 
+struct SyncProgress: View {
+    let sync: CloudSyncController
+    let message: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(message).font(.callout)
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .accessibilityLabel(message)
+            }
+            if !sync.isEnabled {
+                Button("Cancel") { sync.cancelSetup() }
+                    .controlSize(.small)
+            }
+        }
+    }
+}
+
 struct SyncStatusText: View {
     let status: CloudSyncController.Status
 
@@ -305,11 +325,15 @@ enum SyncActions {
     /// Turns sync on. Asks which shortcuts to keep when this Mac and iCloud have different ones, and asks
     /// before setting aside an iCloud copy Keyski can't read; never writes over one silently.
     static func turnOn(_ model: AppModel) {
-        switch model.sync.turnOnCheck() {
+        model.sync.prepareToEnable { decision, copy in
+            confirm(model, decision: decision, copy: copy)
+        } failed: { model.errorMessage = $0 }
+    }
+
+    private static func confirm(_ model: AppModel, decision: CloudSyncController.TurnOn, copy: CloudRead) {
+        switch decision {
         case .ready:
-            model.enableSync(.useCloud)
-        case .downloading:
-            model.errorMessage = "Keyski's iCloud copy is still downloading. Try again in a moment."
+            model.enableSync(.useCloud, cloud: copy)
         case .unreadable(let why):
             let alert = NSAlert()
             alert.messageText = "Keyski can't read the shortcuts in iCloud"
@@ -317,7 +341,7 @@ enum SyncActions {
                 + "as rules.json.unreadable-<date>."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Replace with This Mac's")
-            if alert.runModal() == .alertSecondButtonReturn { model.enableSync(.useThisMac, replaceUnreadable: true) }
+            if alert.runModal() == .alertSecondButtonReturn { model.enableSync(.useThisMac, cloud: copy, replaceUnreadable: true) }
         case .choose(let cloud):
             let alert = NSAlert()
             alert.messageText = "iCloud already has Keyski shortcuts"
@@ -328,9 +352,9 @@ enum SyncActions {
             alert.addButton(withTitle: "Keep This Mac's Shortcuts")
             alert.addButton(withTitle: "Cancel")
             switch alert.runModal() {
-            case .alertFirstButtonReturn: model.enableSync(.combine)
-            case .alertSecondButtonReturn: model.enableSync(.useCloud)
-            case .alertThirdButtonReturn: model.enableSync(.useThisMac)
+            case .alertFirstButtonReturn: model.enableSync(.combine, cloud: copy)
+            case .alertSecondButtonReturn: model.enableSync(.useCloud, cloud: copy)
+            case .alertThirdButtonReturn: model.enableSync(.useThisMac, cloud: copy)
             default: break
             }
         }

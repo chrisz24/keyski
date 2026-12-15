@@ -15,6 +15,11 @@ struct MainView: View {
                 } else if let holder = model.secureInputHolder, model.status == .running {
                     SecureInputBanner(holder: holder)
                 }
+                if let message = model.sync.progress {
+                    SyncProgress(sync: model.sync, message: message)
+                        .padding(.horizontal, 20).padding(.vertical, 10)
+                    Divider()
+                }
                 if model.selection == .windows {
                     WindowsView(model: model)
                 } else if let item = model.selection {

@@ -171,3 +171,27 @@ update-manifest:
 	    --changelog CHANGELOG.md --asset "$(RELEASE_ZIP):macos:sparkle" \
 	    --sparkle-sign --sign-update "$(SPARKLE)/bin/sign_update" -o "$(RELEASE_DIR)/update.json"
 	@swift scripts/verify-update.swift "$(RELEASE_DIR)"
+
+# Package the existing signed build without rebuilding it or losing its stapled ticket.
+DMGBUILD ?= dmgbuild
+RELEASE_DMG := $(RELEASE_DIR)/$(NAME)-$(VERSION).dmg
+.PHONY: dmg notarize-dmg
+dmg:
+	@xcrun stapler validate "$(RELEASE_APP)"
+	@codesign --verify --deep --strict "$(RELEASE_APP)"
+	@test "$$(plutil -extract CFBundleShortVersionString raw "$(RELEASE_APP)/Contents/Info.plist")" = "$(VERSION)"
+	swift scripts/dmg-background.swift "$(DIST)/installer"
+	"$(DMGBUILD)" -s scripts/dmg-settings.py -D app="$(RELEASE_APP)" -D background="$(DIST)/installer.png" "$(NAME)" "$(RELEASE_DMG)"
+	@id="$$(./scripts/distribution-keychain.sh identity)" || exit 1; \
+	codesign --force --timestamp $(if $(DIST_KEYCHAIN),--keychain "$(DIST_KEYCHAIN)") --sign "$$id" "$(RELEASE_DMG)"
+	@codesign --verify --strict "$(RELEASE_DMG)"
+	@hdiutil verify "$(RELEASE_DMG)"
+	@cd "$(RELEASE_DIR)" && shasum -a 256 "$(NAME)-$(VERSION).dmg" > "$(NAME)-$(VERSION).dmg.sha256"
+
+notarize-dmg:
+	@test -n "$(NOTARY_PROFILE)"
+	xcrun notarytool submit "$(RELEASE_DMG)" --keychain-profile "$(NOTARY_PROFILE)" --wait
+	xcrun stapler staple "$(RELEASE_DMG)"
+	xcrun stapler validate "$(RELEASE_DMG)"
+	spctl -a -t open --context context:primary-signature -vv "$(RELEASE_DMG)"
+	@cd "$(RELEASE_DIR)" && shasum -a 256 "$(NAME)-$(VERSION).dmg" > "$(NAME)-$(VERSION).dmg.sha256"

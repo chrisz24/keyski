@@ -17,15 +17,13 @@ final class CloudSyncController {
     }
 
     /// What turning sync on has to ask first.
-    enum TurnOn {
+    enum TurnOn: Equatable {
         /// Nothing to choose: no iCloud copy yet, or it already matches, or this Mac has nothing to lose.
         case ready
         /// iCloud has different shortcuts: which should win?
         case choose(KeyskiDocument)
         /// iCloud's copy can't be read; replacing it needs a yes.
         case unreadable(String)
-        /// iCloud's copy is still downloading.
-        case downloading
     }
 
     enum Start { case useCloud, useThisMac, combine }
@@ -34,6 +32,16 @@ final class CloudSyncController {
     private(set) var includesSnapping: Bool
     private(set) var status: Status = .off
     let cloudURL: URL
+    private var activity: String?
+    var progress: String? {
+        if let activity { return activity }
+        if case .waiting(let message) = status { return message }
+        return nil
+    }
+    @ObservationIgnored private var operation: Task<Void, Never>?
+    @ObservationIgnored private var needsPush = false
+    @ObservationIgnored private let writes = DispatchQueue(label: "Keyski.iCloud.writes")
+    @ObservationIgnored private var writeID: UUID?
 
     @ObservationIgnored private let driveURL: URL
     @ObservationIgnored private let defaults: UserDefaults
@@ -88,12 +96,59 @@ final class CloudSyncController {
 
     // MARK: - Turning on and off
 
-    func turnOnCheck() -> TurnOn {
-        switch read() {
+    /// Keep the UI responsive while Drive materializes the file. Re-evaluate the local
+    /// shortcuts only after the download, since the user can keep editing meanwhile.
+    func prepareToEnable(_ ready: @escaping (TurnOn, CloudRead) -> Void, failed: @escaping (String) -> Void) {
+        guard !isEnabled, operation == nil else { return }
+        activity = "Checking iCloud…"
+        operation = Task {
+            guard let cloud = await downloadedCopy() else {
+                if !Task.isCancelled {
+                    finish()
+                    failed("iCloud hasn’t downloaded the shortcuts yet. Check your connection and try again.")
+                }
+                return
+            }
+            ready(turnOnCheck(cloud), cloud)
+            finish()
+        }
+    }
+
+    func cancelSetup() {
+        guard !isEnabled else { return }
+        operation?.cancel()
+        finish()
+    }
+
+    private func finish() {
+        activity = nil
+        operation = nil
+        if needsPush { pushNow() }
+    }
+
+    private func downloadedCopy() async -> CloudRead? {
+        let url = cloudURL
+        let deadline = ContinuousClock.now + .seconds(120)
+        var requested = false
+        while !Task.isCancelled {
+            let result = await Task.detached { Self.read(url) }.value
+            guard !Task.isCancelled else { return nil }
+            guard result == .downloading else { return result }
+            activity = "Downloading shortcuts from iCloud…"
+            if !requested {
+                requested = true
+                await Task.detached { try? FileManager.default.startDownloadingUbiquitousItem(at: url) }.value
+            }
+            guard ContinuousClock.now < deadline else { return nil }
+            try? await Task.sleep(for: .milliseconds(600))
+        }
+        return nil
+    }
+
+    private func turnOnCheck(_ cloud: CloudRead) -> TurnOn {
+        switch cloud {
         case .missing: return .ready
-        case .downloading:
-            try? FileManager.default.startDownloadingUbiquitousItem(at: cloudURL)
-            return .downloading
+        case .downloading: preconditionFailure("Download still in progress")
         case .unreadable(let why): return .unreadable(why)
         case .ok(let cloud, _):
             let local = currentDocument()
@@ -103,11 +158,14 @@ final class CloudSyncController {
     }
 
     /// Turns sync on. `replaceUnreadable` is the user's yes to setting aside an iCloud copy Keyski can't read.
-    func enable(_ start: Start, replaceUnreadable: Bool = false) -> String? {
+    func enable(_ start: Start, cloud: CloudRead, replaceUnreadable: Bool = false) -> String? {
         guard driveAvailable else {
             return "iCloud Drive is off on this Mac. Turn it on in System Settings › your name › iCloud › iCloud Drive."
         }
-        let cloud = read()
+        // A decision dialog may have been open while another Mac changed the file.
+        if turnOnCheck(cloud) != .ready, Self.read(cloudURL) != cloud {
+            return "The iCloud copy changed while you were choosing. Turn on sync again to review it."
+        }
         switch cloud {
         case .downloading:
             return "Keyski's iCloud copy is still downloading. Try again in a moment."
@@ -117,10 +175,10 @@ final class CloudSyncController {
                 return "Couldn't move the unreadable iCloud copy aside, so sync stayed off and it wasn't replaced."
             }
         case .ok(let doc, let data):
+            remember(doc, data)
             switch start {
             case .useCloud:
                 backUpLocalFile(reason: "before-icloud")
-                remember(doc, data)
                 apply(CloudSync.incoming(local: currentDocument(), cloud: doc, includeSnapping: includesSnapping))
             case .combine:
                 backUpLocalFile(reason: "before-icloud")
@@ -133,11 +191,17 @@ final class CloudSyncController {
                 break
             }
         case .missing:
-            break
+            // If another Mac creates the file before our first push, merge its shortcuts.
+            lastDocument = KeyskiDocument(rules: [])
         }
         isEnabled = true
         defaults.set(true, forKey: DefaultsKey.syncEnabled)
-        write(CloudSync.outgoing(local: currentDocument(), cloud: cloudDocument(cloud), includeSnapping: includesSnapping))
+        if case .ok(let doc, _) = cloud, start == .useCloud,
+           CloudSync.sameSyncedContent(currentDocument(), doc, includeSnapping: includesSnapping) {
+            status = .synced(Date())
+        } else {
+            needsPush = true
+        }
         return nil
     }
 
@@ -151,7 +215,13 @@ final class CloudSyncController {
     }
 
     func disable() {
+        operation?.cancel()
+        writeID = nil
+        operation = nil
+        activity = nil
+        needsPush = false
         pendingPush?.cancel()
+        pendingPush = nil
         isEnabled = false
         defaults.set(false, forKey: DefaultsKey.syncEnabled)
         lastData = nil
@@ -168,9 +238,7 @@ final class CloudSyncController {
     }
 
     func syncNow() {
-        lastModified = nil
-        pull()
-        pushNow()
+        runSync(manual: true)
     }
 
     // MARK: - Pushing and pulling
@@ -192,41 +260,77 @@ final class CloudSyncController {
         }
     }
 
-    /// Sends any change still waiting for its delay (at quit).
+    /// At quit, drain the file queue and send any outstanding edits before the process exits.
     func flush() {
-        guard pendingPush != nil else { return }
+        operation?.cancel()
+        writes.sync {}
+        guard (pendingPush != nil || needsPush), isEnabled, suspended == nil, driveAvailable else { return }
         pendingPush?.cancel()
-        pendingPush = nil
-        pushNow()
+        push(Self.read(cloudURL), quitting: true)
     }
 
-    func pushNow() {
+    private func pushNow() {
+        pendingPush?.cancel()
         pendingPush = nil
-        guard isEnabled, suspended == nil else { return }
+        needsPush = true
+        runSync()
+    }
+
+    func pull() { runSync() }
+
+    private func runSync(manual: Bool = false) {
+        guard isEnabled, suspended == nil, operation == nil else { return }
         guard driveAvailable else { status = .problem("iCloud Drive is off on this Mac."); return }
-        let cloud = read()
+        let modified = (try? cloudURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        if !manual, !needsPush, modified == lastModified, lastData != nil, updateUploadStatus() { return }
+        if !manual, !needsPush, let modified, modified == lastModified, lastData != nil,
+           case .synced = status { return }
+        if manual { activity = "Checking iCloud…" }
+        operation = Task {
+            let delayed = Task {
+                try await Task.sleep(for: .milliseconds(350))
+                if isEnabled, operation != nil, progress == nil { activity = "Checking iCloud…" }
+            }
+            defer { delayed.cancel() }
+            let cloud = await downloadedCopy()
+            guard !Task.isCancelled else { return }
+            guard let cloud else {
+                status = .problem("Waiting for iCloud to download shortcuts. Keyski will retry automatically.")
+                activity = nil
+                operation = nil
+                return
+            }
+            if needsPush {
+                needsPush = false
+                push(cloud)
+            } else {
+                applyPull(cloud, modified: modified)
+                if manual, case .synced = status, writeID == nil { push(cloud) }
+            }
+            if writeID == nil {
+                if case .synced = status { updateUploadStatus() }
+                finish()
+            }
+        }
+    }
+
+    private func push(_ cloud: CloudRead, quitting: Bool = false) {
         switch CloudSync.planPush(local: currentDocument(), cloud: cloud, base: lastDocument, includeSnapping: includesSnapping) {
         case .upToDate:
             if case .ok(let doc, let data) = cloud { remember(doc, data) }
             status = .synced(Date())
         case .write(let doc):
-            write(doc)
+            write(doc, quitting: quitting)
         case .merge(let merged):
             backUpLocalFile(reason: "before-icloud")
             apply(merged)
-            write(CloudSync.outgoing(local: merged, cloud: cloudDocument(cloud), includeSnapping: includesSnapping))
+            write(CloudSync.outgoing(local: merged, cloud: cloudDocument(cloud), includeSnapping: includesSnapping), quitting: quitting)
         case .hold(let why):
             status = .problem(why)
         }
     }
 
-    /// Checks iCloud for changes from other Macs (polled every 3 seconds; skipped while the file is unchanged).
-    func pull() {
-        guard isEnabled, suspended == nil else { return }
-        guard driveAvailable else { status = .problem("iCloud Drive is off on this Mac."); return }
-        let modified = (try? cloudURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        if let modified, modified == lastModified, lastData != nil { return }
-        let cloud = read()
+    private func applyPull(_ cloud: CloudRead, modified: Date?) {
         let local = currentDocument()
         switch CloudSync.planPull(local: local, cloud: cloud, lastSeen: lastData, base: lastDocument, includeSnapping: includesSnapping) {
         case .nothing:
@@ -245,8 +349,8 @@ final class CloudSyncController {
             backUpLocalFile(reason: "before-icloud")
             let count = CloudSync.changeCount(from: local, to: merged)
             apply(merged)
-            write(CloudSync.outgoing(local: merged, cloud: cloudDocument(cloud), includeSnapping: includesSnapping))
-            if count > 0 { status = .synced(Date(), note: "\(count) shortcut\(count == 1 ? "" : "s") merged from another Mac") }
+            let note = count == 0 ? nil : "\(count) shortcut\(count == 1 ? "" : "s") merged from another Mac"
+            write(CloudSync.outgoing(local: merged, cloud: cloudDocument(cloud), includeSnapping: includesSnapping), note: note)
         case .pushOurs:
             write(CloudSync.outgoing(local: local, cloud: nil, includeSnapping: includesSnapping))
         case .wait:
@@ -259,13 +363,15 @@ final class CloudSyncController {
 
     // MARK: - Files
 
-    func read() -> CloudRead {
+    private nonisolated static func read(_ cloudURL: URL) -> CloudRead {
         let fm = FileManager.default
         let placeholder = cloudURL.deletingLastPathComponent().appendingPathComponent(".rules.json.icloud")
         let exists = fm.fileExists(atPath: cloudURL.path)
         var data: Data?
         if exists {
-            let size = (try? cloudURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let values = try? cloudURL.resourceValues(forKeys: [.fileSizeKey, .ubiquitousItemDownloadingStatusKey])
+            if values?.ubiquitousItemDownloadingStatus == .notDownloaded { return .downloading }
+            let size = values?.fileSize ?? 0
             if size > CloudSync.maxFileSize { return .unreadable("It's far too big to be a Keyski file.") }
             data = coordinatedRead(cloudURL)
         }
@@ -283,15 +389,64 @@ final class CloudSyncController {
         lastData = data
     }
 
-    private func write(_ doc: KeyskiDocument) {
-        do {
-            try FileManager.default.createDirectory(at: cloudURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+    private func write(_ doc: KeyskiDocument, note: String? = nil, quitting: Bool = false) {
+        let url = cloudURL
+        let save: @Sendable () throws -> Data = {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try RuleStore.encode(doc)
-            try coordinatedWrite(data, to: cloudURL)
+            try Self.coordinatedWrite(data, to: url)
+            return data
+        }
+        if quitting {
+            didWrite(Result(catching: save), doc: doc, note: note)
+            return
+        }
+        let id = UUID()
+        writeID = id
+        // Avoid flashing a banner on every quick, debounced local edit.
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            if writeID == id { activity = "Saving shortcuts to iCloud Drive…" }
+        }
+        writes.async {
+            let result = Result(catching: save)
+            Task { @MainActor in
+                guard self.writeID == id else { return }
+                self.writeID = nil
+                self.didWrite(result, doc: doc, note: note)
+                self.finish()
+            }
+        }
+    }
+
+    /// A coordinated save can finish before iCloud Drive sends the bytes to Apple.
+    /// The existing three-second poll rechecks pending uploads without blocking edits.
+    @discardableResult
+    private func updateUploadStatus() -> Bool {
+        let values = try? URL(fileURLWithPath: cloudURL.path).resourceValues(forKeys: [
+            .isUbiquitousItemKey, .ubiquitousItemIsUploadedKey,
+            .ubiquitousItemIsUploadingKey, .ubiquitousItemUploadingErrorKey
+        ])
+        if let error = values?.ubiquitousItemUploadingError {
+            status = .problem("Couldn't upload shortcuts: \(error.localizedDescription)")
+            return true
+        }
+        if values?.isUbiquitousItem == true, values?.ubiquitousItemIsUploaded == false {
+            let message = values?.ubiquitousItemIsUploading == true
+                ? "Uploading shortcuts to iCloud…" : "Waiting for iCloud to upload shortcuts…"
+            if status != .waiting(message) { status = .waiting(message) }
+            return true
+        }
+        return false
+    }
+
+    private func didWrite(_ result: Result<Data, Error>, doc: KeyskiDocument, note: String?) {
+        switch result {
+        case .success(let data):
             remember(doc, data)
-            lastModified = (try? cloudURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            status = .synced(Date())
-        } catch {
+            lastModified = nil
+            if !updateUploadStatus() { status = .synced(Date(), note: note) }
+        case .failure(let error):
             status = .problem("Couldn't write to iCloud Drive: \(error.localizedDescription)")
             Log.sync.error("iCloud write failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -332,7 +487,7 @@ final class CloudSyncController {
 
     // iCloud Drive files go through NSFileCoordinator, so the sync daemon never sees a half-written file and
     // Keyski never reads one mid-download.
-    private func coordinatedRead(_ url: URL) -> Data? {
+    private nonisolated static func coordinatedRead(_ url: URL) -> Data? {
         var data: Data?
         var error: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { data = try? Data(contentsOf: $0) }
@@ -340,7 +495,7 @@ final class CloudSyncController {
         return data
     }
 
-    private func coordinatedWrite(_ data: Data, to url: URL) throws {
+    private nonisolated static func coordinatedWrite(_ data: Data, to url: URL) throws {
         var coordinationError: NSError?
         var writeError: Error?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in

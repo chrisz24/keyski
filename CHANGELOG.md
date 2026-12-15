@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.1 — 2026-12-14
+
+- Follow iCloud sync progress in the main window and Settings.
+- Setup now waits for shortcuts to download and continues automatically. You can cancel while waiting.
+
 ## 0.3.0 — 2026-12-14
 
 - Check for signed updates daily or use Check for Updates… in the menu bar.

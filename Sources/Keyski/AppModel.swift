@@ -561,12 +561,12 @@ final class AppModel {
     var cloudURL: URL { sync.cloudURL }
     var iCloudDriveAvailable: Bool { sync.driveAvailable }
 
-    func enableSync(_ start: CloudSyncController.Start, replaceUnreadable: Bool = false) {
+    func enableSync(_ start: CloudSyncController.Start, cloud: CloudRead, replaceUnreadable: Bool = false) {
         if saveBlocked != nil {
             errorMessage = "iCloud sync can't be turned on while this Mac's shortcuts are from a newer Keyski. Install the newer Keyski first."
             return
         }
-        if let problem = sync.enable(start, replaceUnreadable: replaceUnreadable) { errorMessage = problem }
+        if let problem = sync.enable(start, cloud: cloud, replaceUnreadable: replaceUnreadable) { errorMessage = problem }
     }
 
     func disableSync() { sync.disable() }

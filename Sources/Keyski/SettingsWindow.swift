@@ -202,6 +202,7 @@ private struct ICloudPane: View {
                 Toggle("Sync with iCloud", isOn: Binding(get: { model.syncEnabled }, set: { on in
                     if on { SyncActions.turnOn(model) } else { model.disableSync() }
                 }))
+                .disabled(!model.syncEnabled && model.sync.progress != nil)
                 // Drawn off while sync is off (it can't apply then), with the reason as its caption.
                 Toggle(isOn: Binding(get: { model.syncEnabled && model.syncSnapping }, set: { model.setSyncSnapping($0) })) {
                     Text("Include drag-to-snap settings")
@@ -218,12 +219,19 @@ private struct ICloudPane: View {
                      : "iCloud Drive is off on this Mac. Turn it on in System Settings › your name › iCloud.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if model.syncEnabled {
+            if model.syncEnabled || model.sync.progress != nil {
                 Section("Status") {
-                    LabeledContent("Status") { SyncStatusText(status: model.syncStatus) }
-                    HStack {
-                        Button("Sync Now") { model.syncNow() }
-                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.cloudURL]) }
+                    if let message = model.sync.progress {
+                        SyncProgress(sync: model.sync, message: message)
+                    } else {
+                        LabeledContent("Status") { SyncStatusText(status: model.syncStatus) }
+                    }
+                    if model.syncEnabled {
+                        HStack {
+                            Button("Sync Now") { model.syncNow() }
+                                .disabled(model.sync.progress != nil)
+                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.cloudURL]) }
+                        }
                     }
                 }
             }

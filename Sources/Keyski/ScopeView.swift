@@ -25,7 +25,7 @@ struct ScopeView: View {
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut("n", modifiers: .command)
                     // A second Mac starts empty: point it to the shortcuts already in iCloud.
-                    if item == .allApps, model.document.rules.isEmpty, !model.sync.isEnabled, model.sync.driveAvailable {
+                    if item == .allApps, model.document.rules.isEmpty, !model.sync.isEnabled, model.sync.progress == nil, model.sync.driveAvailable {
                         Button("Have shortcuts on another Mac? Turn On iCloud Sync…") { SyncActions.turnOn(model) }
                             .buttonStyle(.link)
                     }
