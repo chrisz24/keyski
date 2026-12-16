@@ -27,6 +27,7 @@ final class EventEngine: @unchecked Sendable {
 
     private struct State {
         var policy = TapPolicy()
+        var matcher = TextMatcher()
         var frontmost: String?
         var recorder: (@MainActor @Sendable (KeyCombo?) -> Void)?
         var menuHandler: (@MainActor @Sendable ([String], String) -> Void)?
@@ -63,6 +64,8 @@ final class EventEngine: @unchecked Sendable {
         if tapRef.withLock({ $0 != nil }) { return true }
         let mask: CGEventMask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
             | (1 << CGEventType.flagsChanged.rawValue)
+            | (1 << CGEventType.leftMouseDown.rawValue) | (1 << CGEventType.rightMouseDown.rawValue)
+            | (1 << CGEventType.otherMouseDown.rawValue)
         guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                            eventsOfInterest: mask, callback: eventTapCallback,
                                            userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
@@ -90,6 +93,7 @@ final class EventEngine: @unchecked Sendable {
     }
 
     func stop() {
+        resetText()
         guard let ref = tapRef.withLock({ ref in defer { ref = nil }; return ref }) else { return }
         CGEvent.tapEnable(tap: ref.port, enable: false)
         CFMachPortInvalidate(ref.port)
@@ -98,8 +102,15 @@ final class EventEngine: @unchecked Sendable {
     }
 
     func update(index: RuleIndex) { state.withLock { $0.policy.remapper.index = index } }
-    func setFrontmost(_ bundleID: String?) { state.withLock { $0.frontmost = bundleID } }
-    func setLayout(_ layout: KeyboardLayout?) { state.withLock { $0.layout = layout } }
+    func setReplacements(_ rules: [TextReplacement]) {
+        let matcher = TextMatcher(rules)
+        state.withLock { $0.matcher = matcher }
+    }
+
+    func resetText() { state.withLock { $0.matcher.reset() } }
+
+    func setFrontmost(_ bundleID: String?) { state.withLock { $0.frontmost = bundleID; $0.matcher.reset() } }
+    func setLayout(_ layout: KeyboardLayout?) { state.withLock { $0.layout = layout; $0.matcher.reset() } }
     func setRemoteSettings(_ settings: RemoteSettings) { state.withLock { $0.remote = settings } }
     func setMenuHandler(_ handler: @escaping @MainActor @Sendable ([String], String) -> Void) {
         state.withLock { $0.menuHandler = handler }
@@ -125,9 +136,13 @@ final class EventEngine: @unchecked Sendable {
     fileprivate func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            resetText()
             let count = state.withLock { s in s.timeouts += 1; return s.timeouts }
             if let ref = tapRef.withLock({ $0 }) { CGEvent.tapEnable(tap: ref.port, enable: true) }
             Log.engine.error("event tap was disabled by macOS (\(type == .tapDisabledByTimeout ? "timeout" : "user input", privacy: .public), #\(count)); re-enabled")
+            return Unmanaged.passUnretained(event)
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            resetText()
             return Unmanaged.passUnretained(event)
         case .keyDown, .keyUp:
             break
@@ -148,8 +163,23 @@ final class EventEngine: @unchecked Sendable {
                                                          : (nil, false, nil)
         let app = firstDown ? effectiveApp(for: combo, alternate: alternate) : state.withLock { $0.frontmost }
 
-        let (outcome, recorder, layout) = state.withLock { s in
-            (s.policy.handle(keyEvent, frontmostApp: app, alternate: alternate, leaveAlone: leaveAlone), s.recorder, s.layout)
+        let (outcome, recorder, layout, replacement) = state.withLock { s in
+            let outcome = s.policy.handle(keyEvent, frontmostApp: app, alternate: alternate, leaveAlone: leaveAlone)
+            var match: TextReplacement?
+            if type == .keyDown && s.matcher.active {
+                if firstDown, !leaveAlone, outcome.decision == .passThrough, combo.isPlainTyping,
+                   s.frontmost != nil, s.frontmost != Bundle.main.bundleIdentifier,
+                   ![36, 48, 51, 76].contains(keyCode) {
+                    let input = Self.character(event, combo: combo, layout: s.layout)
+                    match = s.matcher.accept(input, at: ProcessInfo.processInfo.systemUptime)
+                } else {
+                    s.matcher.reset()
+                }
+            }
+            return (outcome, s.recorder, s.layout, match)
+        }
+        if let replacement {
+            for edit in replacementEvents(replacement) { edit.tapPostEvent(proxy) }
         }
         if let recorded = outcome.recorded {
             state.withLock { $0.recorder = nil }
@@ -174,6 +204,48 @@ final class EventEngine: @unchecked Sendable {
         case .post(let out):
             return post(out, layout: layout) ? nil : Unmanaged.passUnretained(event)
         }
+    }
+
+    private static func character(_ event: CGEvent, combo: KeyCombo, layout: KeyboardLayout?) -> String {
+        if combo.keyCode == 49 { return " " }
+        var units = [UniChar](repeating: 0, count: 8)
+        var length = 0
+        event.keyboardGetUnicodeString(maxStringLength: units.count, actualStringLength: &length, unicodeString: &units)
+        if length > 0 { return String(decoding: units.prefix(length), as: UTF16.self) }
+        let text = layout?.text(for: combo.keyCode, modifiers: combo.modifiers) ?? ""
+        return event.flags.contains(.maskAlphaShift) ? text.uppercased() : text
+    }
+
+    /// Queue the entire edit before returning the original Space. Posting at this
+    /// tap keeps the edit ahead of fast typing and bypasses our own remapper.
+    func replacementEvents(_ rule: TextReplacement) -> [CGEvent] {
+        var events: [CGEvent] = []
+        func append(_ key: UInt16, _ units: [UInt16] = []) -> Bool {
+            for down in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { return false }
+                event.flags = []
+                event.setIntegerValueField(.eventSourceUserData, value: Self.tag)
+                if !units.isEmpty {
+                    event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                }
+                events.append(event)
+            }
+            return true
+        }
+        for _ in rule.trigger {
+            guard append(KeyCode.delete, [0x7F]) else { return [] }
+        }
+        // Quartz keyboard events carry at most 20 UTF-16 units. Keep scalar pairs intact.
+        var chunk: [UInt16] = []
+        for scalar in rule.expanded().unicodeScalars {
+            if chunk.count + scalar.utf16.count > 20 {
+                guard append(0, chunk) else { return [] }
+                chunk.removeAll(keepingCapacity: true)
+            }
+            chunk.append(contentsOf: scalar.utf16)
+        }
+        guard !chunk.isEmpty, append(0, chunk) else { return [] }
+        return events
     }
 
     /// How a key from a remote-desktop service is read (Settings › Remote Desktop Support).

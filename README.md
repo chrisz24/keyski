@@ -15,6 +15,14 @@ A small Mac menu bar app that remaps keys and key combinations, everywhere or pe
 - **iCloud sync** (Settings): keeps shortcuts in `iCloud Drive/Keyski/rules.json` for every Mac; optionally the drag-to-snap settings too; asks which copy wins when both have shortcuts (backing up this Mac's first). The pause stays per Mac. A progress bar in the main window and Settings shows when Keyski is waiting for iCloud, downloading or uploading. Setup continues automatically once the file arrives.
 - **Drag to snap**: drag a window's title bar to a screen edge or corner; a preview shows where it goes, and letting go puts it there. Each of the 8 zones is set on the Windows page (defaults: sides → halves, top → fill, corners → quarters, bottom → nothing). Dragging a snapped window away gives it back its old size. If macOS's own *Drag windows to screen edges to tile* is on, the page says so.
 
+## Replace text as you type
+
+Open **Settings → Text Replacements** and enable the built-in `date` example. In another app, type `date` and press Space to insert today’s local date in MM/DD/YYYY format followed by a space. The example starts off so you can still type the word normally.
+
+Choose **Add Replacement** to pair a shortcut such as `;omw` with “On my way!” or choose a smart value such as tomorrow, yesterday, the current 24-hour time, date and time, or an ISO date. Shortcuts are case-sensitive and use up to 32 printable ASCII characters without spaces. Type the whole shortcut without a pause longer than five seconds. Keyski sends Delete keystrokes and Unicode text, so results depend on the app handling those events normally. The clipboard stays untouched.
+
+Replacements are local to this Mac and excluded from shortcut exports and iCloud sync. Pause Keyski to suspend all replacements.
+
 ## Assign a shortcut to a menu item
 
 Open the target app, select it in Keyski’s sidebar and click **Menu Item…**. Search for a command, select the result with the right submenu path, click **Choose**, then press the shortcut. The command runs once per press while that app is in front, even if it has no keyboard shortcut of its own. Click the path in a row to change it.

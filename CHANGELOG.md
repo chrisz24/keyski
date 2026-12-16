@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add custom text and smart date and time replacements in Settings → Text Replacements.
+
 ## 0.3.1 — 2026-12-14
 
 - Follow iCloud sync progress in the main window and Settings.

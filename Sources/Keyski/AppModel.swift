@@ -48,6 +48,17 @@ struct AppEnvironment {
 final class AppModel {
     private(set) var document: KeyskiDocument
     private(set) var notes: [UUID: RuleNotes] = [:]
+    var replacements: [TextReplacement] {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(replacements), forKey: "textReplacements")
+            updateReplacements()
+        }
+    }
+
+    private func updateReplacements() {
+        engine.setReplacements(document.isPaused ? [] : replacements)
+    }
+
     var selection: SidebarItem? = .allApps
     private(set) var recording: RecordingTarget?
     private(set) var accessibilityGranted = Permission.accessibility.isGranted
@@ -86,6 +97,9 @@ final class AppModel {
     init(store: RuleStore = RuleStore(url: RuleStore.defaultURL), environment: AppEnvironment = .live) {
         self.store = store
         self.environment = environment
+        replacements = environment.defaults.data(forKey: "textReplacements").flatMap {
+            try? JSONDecoder().decode([TextReplacement].self, from: $0)
+        } ?? [TextReplacement(trigger: "date", kind: .date, isEnabled: false)]
         remoteSettings = Self.loadRemoteSettings(environment.defaults)
         do {
             document = try store.load()
@@ -115,6 +129,7 @@ final class AppModel {
         engine.setWindowHandler { action in windows.perform(action) }
         engine.setActivityHandler { [weak self] activity in self?.lastActivity = activity }
         engine.update(index: RuleIndex(document))
+        updateReplacements()
         engine.setFrontmost(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         engine.setLayout(KeyboardLayout.current())
         engine.setRemoteSettings(remoteSettings)
@@ -201,7 +216,7 @@ final class AppModel {
         if engine.isRunning != engineRunning { engineRunning = engine.isRunning }
         updateSnapper()
         let holder = SecureInput.current()
-        if holder != secureInputHolder { secureInputHolder = holder }
+        if holder != secureInputHolder { secureInputHolder = holder; engine.resetText() }
     }
 
     private func updateSnapper() {
@@ -254,7 +269,9 @@ final class AppModel {
         var doc = document
         change(&doc)
         guard doc != document else { return }
+        let pauseChanged = document.isPaused != doc.isPaused
         document = doc
+        if pauseChanged { updateReplacements() }
         notes = RuleNotes.compute(for: doc.rules)
         engine.update(index: RuleIndex(doc))
         updateSnapper()

@@ -8,6 +8,8 @@ Keyski processes keyboard and window events on your Mac. It uses no analytics or
 
 Keyski checks key codes and modifiers against your shortcuts. It uses the active app and, for remote desktop support, the process that sent the event. It checks pointer locations and window positions for snapping. It can identify the app using Secure Input to explain why shortcuts stopped working.
 
+When you enable text replacements, Keyski tracks progress through matching shortcuts in memory as you type. It sends deletion keystrokes and the replacement text to the active app without using the clipboard. Replacement shortcuts and their text are saved in local macOS preferences, outside shortcut exports and iCloud sync. Avoid storing passwords or other secrets in replacements.
+
 When you browse commands, Keyski reads menu titles from the selected app. Titles may include recent file names or window names. Keyski saves the selected menu path with your rule and includes it in exports and optional iCloud sync. Other menu titles stay in memory while you browse.
 
 The menu bar can show the most recent shortcut, its result, app or remote service and time. This information stays in memory until replaced or Keyski quits. The distributed app keeps no typing history. macOS diagnostic logs can contain operational messages about permissions, startup, sync and file errors.

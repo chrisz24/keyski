@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The sections of the Settings window, listed in its sidebar.
 enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
-    case general, permissions, remoteDesktop, iCloud, file, about
+    case general, permissions, replacements, remoteDesktop, iCloud, file, about
 
     var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "General"
         case .permissions: "Permissions"
+        case .replacements: "Text Replacements"
         case .remoteDesktop: "Remote Desktop"
         case .iCloud: "iCloud Sync"
         case .file: "Shortcuts File"
@@ -23,6 +24,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: "gearshape"
         case .permissions: "hand.raised"
+        case .replacements: "text.cursor"
         case .remoteDesktop: "display"
         case .iCloud: "icloud"
         case .file: "doc.text"
@@ -35,6 +37,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: .gray
         case .permissions: .blue
+        case .replacements: .indigo
         case .remoteDesktop: .teal
         case .iCloud: .cyan
         case .file: .orange
@@ -99,6 +102,7 @@ struct SettingsView: View {
         switch section {
         case .general: GeneralPane(model: model)
         case .permissions: PermissionsPane(model: model)
+        case .replacements: TextReplacementsPane(model: model)
         case .remoteDesktop: RemoteDesktopView(model: model)
         case .iCloud: ICloudPane(model: model)
         case .file: FilePane(model: model)

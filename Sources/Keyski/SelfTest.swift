@@ -137,6 +137,16 @@ enum SelfTest {
               expect: [Seen(keyCode: F19, down: true, modifiers: [], isRepeat: false, tagged: false),
                        Seen(keyCode: F19, down: false, modifiers: [], isRepeat: false, tagged: false)])
 
+        // Interpret the actual edit in a private text view. Never post deletion or text to the active app.
+        let snippet = TextReplacement(trigger: ";hi", text: "Hello from Keyski! 🌎 Café")
+        let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 500, height: 100))
+        view.string = "Before ;hi"
+        view.setSelectedRange(NSRange(location: view.string.utf16.count, length: 0))
+        for event in engine.replacementEvents(snippet) where event.type == .keyDown {
+            if let key = NSEvent(cgEvent: event) { view.interpretKeyEvents([key]) }
+        }
+        results.append(("Text replacement preserves surrounding text and Unicode", view.string == "Before " + snippet.text, view.string))
+
         results += windowChecks()
         results += syncChecks()
 
