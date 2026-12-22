@@ -1,6 +1,18 @@
 import CoreGraphics
 import Foundation
 
+/// Display geometry in Accessibility coordinates. The Dock and menu bar affect placement,
+/// but only the physical display edges determine which displays are neighbors.
+package struct WindowDisplay: Equatable, Sendable {
+    package let full: CGRect
+    package let visible: CGRect
+
+    package init(full: CGRect, visible: CGRect) {
+        self.full = full
+        self.visible = visible
+    }
+}
+
 /// Something a shortcut or a drag can do to the frontmost window. Geometry is worked out here, in
 /// screen coordinates with the origin at the top left and y growing down (the Accessibility API's system).
 public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
@@ -107,6 +119,44 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
         default:
             return unitRect.map { Self.place($0, in: visible) }
         }
+    }
+
+    /// Repeating a half toward a shared edge crosses to the near half of the adjacent display.
+    /// If multiple displays touch that edge, prefer the longest shared segment.
+    package func shortcutFrame(current: CGRect, on source: WindowDisplay, displays: [WindowDisplay]) -> CGRect? {
+        let landing: WindowAction
+        switch self {
+        case .leftHalf: landing = .rightHalf
+        case .rightHalf: landing = .leftHalf
+        case .topHalf: landing = .bottomHalf
+        case .bottomHalf: landing = .topHalf
+        default: return frame(current: current, visible: source.visible)
+        }
+
+        if halfFraction(of: current, in: source.visible) == 0.5 {
+            let a = source.full
+            var bestOverlap: CGFloat = 0
+            var neighbor: WindowDisplay?
+            for display in displays {
+                let b = display.full
+                let overlap: CGFloat
+                switch self {
+                case .leftHalf where a.minX == b.maxX, .rightHalf where a.maxX == b.minX:
+                    overlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
+                case .topHalf where a.minY == b.maxY, .bottomHalf where a.maxY == b.minY:
+                    overlap = min(a.maxX, b.maxX) - max(a.minX, b.minX)
+                default: continue
+                }
+                if overlap > bestOverlap {
+                    neighbor = display
+                    bestOverlap = overlap
+                }
+            }
+            if let neighbor {
+                return landing.frame(current: current, visible: neighbor.visible, cycle: false)
+            }
+        }
+        return frame(current: current, visible: source.visible)
     }
 
     /// Fractions a half cycles through.

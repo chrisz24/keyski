@@ -198,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         AppUpdater.shared.addCheckItem(to: menu)
         menu.addItem(withTitle: "Report an Issue…", action: #selector(showIssueReport), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Open Keyski…", action: #selector(showWindow), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Keyski", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")

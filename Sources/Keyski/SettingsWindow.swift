@@ -15,7 +15,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
         case .replacements: "Text Replacements"
         case .remoteDesktop: "Remote Desktop"
         case .iCloud: "iCloud Sync"
-        case .file: "Shortcuts File"
+        case .file: "Import / Export"
         case .about: "About"
         }
     }
@@ -27,7 +27,7 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
         case .replacements: "text.cursor"
         case .remoteDesktop: "display"
         case .iCloud: "icloud"
-        case .file: "doc.text"
+        case .file: "arrow.up.arrow.down"
         case .about: "info.circle"
         }
     }
@@ -104,7 +104,7 @@ struct SettingsView: View {
         case .permissions: PermissionsPane(model: model)
         case .replacements: TextReplacementsPane(model: model)
         case .remoteDesktop: RemoteDesktopView(model: model)
-        case .iCloud: ICloudPane(model: model)
+        case .iCloud: ICloudPane(model: model) { section = .file }
         case .file: FilePane(model: model)
         case .about: AboutPane(reportIssue: model.openIssueReport)
         }
@@ -199,6 +199,7 @@ private struct PermissionsPane: View {
 
 private struct ICloudPane: View {
     let model: AppModel
+    let openTransfer: () -> Void
 
     var body: some View {
         Form {
@@ -239,6 +240,11 @@ private struct ICloudPane: View {
                     }
                 }
             }
+            Section {
+                LabeledContent("Transfer shortcuts manually") {
+                    Button("Import / Export…", action: openTransfer)
+                }
+            }
         }
         .formStyle(.grouped)
     }
@@ -249,6 +255,19 @@ private struct FilePane: View {
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent("Save shortcuts to a JSON file") {
+                    Button("Export…") { FileActions.exportRules(model) }
+                }
+                LabeledContent("Load shortcuts from a JSON file") {
+                    Button("Import…") { FileActions.importRules(model) }
+                }
+            } header: {
+                Text("Transfer shortcuts between Macs")
+            } footer: {
+                Text("Export on one Mac, then import the file on the other. Add keeps existing shortcuts and skips duplicates. Replace All also replaces drag-to-snap settings. Text replacements stay on this Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section {
                 LabeledContent {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.store.url]) }
@@ -265,19 +284,6 @@ private struct FilePane: View {
                 Text("Location")
             } footer: {
                 Text("A readable JSON file. If it ever can't be read, Keyski sets it aside instead of overwriting it.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
-                LabeledContent("Import shortcuts") {
-                    Button("Import…") { FileActions.importRules(model) }
-                }
-                LabeledContent("Export shortcuts") {
-                    Button("Export…") { FileActions.exportRules(model) }
-                }
-            } header: {
-                Text("Import and Export")
-            } footer: {
-                Text("Export to back up or share your shortcuts. Importing lets you add them to yours or replace everything.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

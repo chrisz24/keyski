@@ -44,7 +44,7 @@ final class WindowManager {
             let next = screens[(i + (action == .nextDisplay ? 1 : screens.count - 1)) % screens.count]
             target = WindowAction.move(current, from: screen.visible, to: next.visible)
         default:
-            target = action.frame(current: current, visible: screen.visible)
+            target = action.shortcutFrame(current: current, on: screen, displays: screens)
         }
         guard let target else { return }
         place(window, at: target, before: current)
@@ -86,11 +86,7 @@ final class WindowManager {
 
     // MARK: - Screens
 
-    struct Screen: Equatable {
-        /// Whole screen and its usable part (without the menu bar and Dock), in Accessibility coordinates.
-        var full: CGRect
-        var visible: CGRect
-    }
+    typealias Screen = WindowDisplay
 
     /// Height of the main screen, which Cocoa and Accessibility coordinates flip around.
     static var mainHeight: CGFloat { NSScreen.screens.first?.frame.height ?? 0 }

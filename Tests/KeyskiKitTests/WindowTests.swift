@@ -38,6 +38,39 @@ struct WindowLayoutTests {
         #expect(WindowAction.leftHalf.frame(current: half, visible: visible, cycle: false) == half)
     }
 
+    @Test func repeatedHalfCrossesSharedEdgesInAllDirections() {
+        let source = WindowDisplay(full: CGRect(x: 0, y: 0, width: 1440, height: 900), visible: visible)
+        let cases: [(WindowAction, WindowAction, CGFloat, CGFloat)] = [
+            (.leftHalf, .rightHalf, -1920, -100), (.rightHalf, .leftHalf, 1440, 100),
+            (.topHalf, .bottomHalf, -200, -1080), (.bottomHalf, .topHalf, 200, 900)
+        ]
+        for (action, landing, x, y) in cases {
+            let full = CGRect(x: x, y: y, width: 1920, height: 1080)
+            let other = WindowDisplay(full: full, visible: CGRect(x: x + 60, y: y + 30, width: 1860, height: 1050))
+            let displays = [source, other]
+            let half = action.frame(current: somewhere, visible: visible)!
+            #expect(action.shortcutFrame(current: somewhere, on: source, displays: displays) == half)
+            let moved = action.shortcutFrame(current: half, on: source, displays: displays)!
+            #expect(moved == landing.frame(current: half, visible: other.visible, cycle: false))
+            #expect(landing.shortcutFrame(current: moved, on: other, displays: displays) == half)
+        }
+    }
+
+    @Test func repeatedHalfPrefersLongestEdgeAndIgnoresCorners() {
+        let source = WindowDisplay(full: CGRect(x: 0, y: 0, width: 1440, height: 900), visible: visible)
+        func right(_ y: CGFloat) -> WindowDisplay {
+            let rect = CGRect(x: 1440, y: y, width: 1000, height: 800)
+            return WindowDisplay(full: rect, visible: rect)
+        }
+        let half = WindowAction.rightHalf.frame(current: somewhere, visible: visible)!
+        let action = WindowAction.rightHalf
+        let corner = right(900)
+        #expect(action.shortcutFrame(current: half, on: source, displays: [source, corner]) ==
+                action.frame(current: half, visible: visible))
+        #expect(action.shortcutFrame(current: half, on: source, displays: [source, right(-600), right(200)]) ==
+                CGRect(x: 1440, y: 200, width: 500, height: 800))
+    }
+
     @Test func centerKeepsSizeAndFitsTheScreen() {
         #expect(WindowAction.center.frame(current: somewhere, visible: visible) == CGRect(x: 320, y: 213, width: 800, height: 500))
         let huge = CGRect(x: 0, y: 0, width: 3000, height: 2000)

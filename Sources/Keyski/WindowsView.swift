@@ -41,7 +41,7 @@ struct WindowsView: View {
                     Text("Shortcuts")
                 } footer: {
                     if !rules.isEmpty {
-                        Text("Pressing a half again makes it ⅔, then ⅓. Use a shortcut's edit button to limit it to some apps.")
+                        Text("Repeat a half shortcut to move across a shared display edge. At an outside edge, it cycles through ½, ⅔ and ⅓.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

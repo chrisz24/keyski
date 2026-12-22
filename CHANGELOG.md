@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — 2026-12-22
+
+- Repeat a half-window shortcut toward another display to move the window onto that display’s nearest half. At outside edges, repeated presses still cycle through ½, ⅔ and ⅓.
+- Transfer shortcuts between Macs from Settings → Import / Export or the link in iCloud Sync. Import always offers Add and Replace All, even on a Mac with no shortcuts.
+
 ## 0.4.0 — 2026-12-22
 
 - Report an issue from the menu bar or Settings → About. Review optional diagnostics before drafting an email, copying the report or saving it locally.

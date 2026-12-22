@@ -2,15 +2,16 @@
 
 A small Mac menu bar app that remaps keys and key combinations, everywhere or per app, and moves windows with shortcuts or by dragging them to a screen edge. A clean UI: no gestures, no scripting.
 
-[**Download Keyski 0.4.0 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.0/Keyski-0.4.0.dmg) · macOS 26 or later · Apple silicon and Intel
+[**Download Keyski 0.4.1 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.1/Keyski-0.4.1.dmg) · macOS 26 or later · Apple silicon and Intel
 
 ## What it does
 - **Rules**: a shortcut (say ⌃⌥K) becomes another shortcut (⇧⌘L), or does nothing (turn off ⌘Q).
 - **Where**: *All Apps* (system-wide, optionally except some apps) or *only in* one or more apps, matched by bundle ID.
 - **Priority**: an app's own rule beats an All Apps rule with the same keys. Within one list the rule higher up wins (Keyski marks the loser "Never used").
-- Per-rule on/off switch, a global Active/Paused switch (toolbar or menu bar), import/export as JSON, Open at Login.
+- Per-rule on/off switch, a global Active/Paused switch (toolbar or menu bar), Open at Login.
+- **Settings → Import / Export** transfers shortcuts without iCloud. Export a JSON file on one Mac and import it on the other. **Add** skips duplicates and keeps local drag-to-snap settings. **Replace All** restores shortcuts and drag-to-snap settings from the file.
 - Recording: click a field and press the keys. Esc cancels. With permission granted, system shortcuts (⌘Space, ⌘Tab…) can be recorded too. The ⌃ ⌥ ⇧ ⌘ toggles beside each field add or remove a modifier without re-recording.
-- **Windows**: a shortcut can move the front window instead of sending keys: halves, quarters, thirds, two thirds, fill, almost fill, full height, center, restore, next/previous display. Pressing a half again makes it ⅔, then ⅓. *Add Recommended Shortcuts* sets up the usual ⌃⌥ set (arrows for halves, U I J K quarters, D F G thirds, E T two thirds, ↩ fill, C center, ⌫ restore, ⌃⌥⌘ arrows for displays), skipping keys already in use.
+- **Windows**: a shortcut can move the front window instead of sending keys: halves, quarters, thirds, two thirds, fill, almost fill, full height, center, restore, next/previous display. Repeat a half shortcut to cross onto the nearest half of the adjacent display in that direction. At an outside edge, the shortcut cycles through ½, ⅔ and ⅓. *Add Recommended Shortcuts* sets up the usual ⌃⌥ set (arrows for halves, U I J K quarters, D F G thirds, E T two thirds, ↩ fill, C center, ⌫ restore, ⌃⌥⌘ arrows for displays), skipping keys already in use.
 - **Remote Desktop Support** (Settings › Remote Desktop) recognizes Jump Desktop, Screen Sharing (including Screens and VNC) and Chrome Remote Desktop. Settings apply to this Mac only. *Don't remap keys from this service* overrides the other options.
   - Jump Desktop on iPhone and iPad sends ⇧⌥1…0 as F1…F10. Keyski recovers the number shortcuts by default.
   - Jump Desktop on Mac can send ⌃⌥← and ⌃⌥→ as ⌃← and ⌃→. Enable *Read ⌃← and ⌃→ as ⌃⌥← and ⌃⌥→* on the receiving Mac to match and record the original shortcuts. An explicit ⌃← or ⌃→ rule wins. Otherwise, those keys can trigger the same shortcuts instead of switching Spaces. Unmatched keys pass through.
@@ -35,7 +36,7 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-[**Download Keyski 0.4.0 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.0/Keyski-0.4.0.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
+[**Download Keyski 0.4.1 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.1/Keyski-0.4.1.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
 
 [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 

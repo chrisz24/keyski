@@ -384,10 +384,9 @@ enum FileActions {
         panel.allowedContentTypes = [.json]
         panel.prompt = "Import"
         guard panel.runModal() == .OK, let url = panel.url, let imported = model.readImport(from: url) else { return }
-        guard !model.document.rules.isEmpty else { model.applyImport(imported, replace: true); return }
         let alert = NSAlert()
         alert.messageText = "Import \(imported.rules.count) shortcut\(imported.rules.count == 1 ? "" : "s")?"
-        alert.informativeText = "Add them to your current shortcuts, or replace everything you have now."
+        alert.informativeText = "Add skips duplicates and keeps your drag-to-snap settings. Replace All replaces both shortcuts and drag-to-snap settings."
         alert.addButton(withTitle: "Add")
         alert.addButton(withTitle: "Replace All")
         alert.addButton(withTitle: "Cancel")

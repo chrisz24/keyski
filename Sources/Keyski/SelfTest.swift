@@ -245,8 +245,13 @@ enum SelfTest {
             results.append(("Window: \(action.title)", close, "expected \(expect), got \(got)"))
         }
         let v = screen.visible
-        check(.leftHalf, expect: WindowAction.place(CGRect(x: 0, y: 0, width: 0.5, height: 1), in: v))
-        check(.leftHalf, expect: WindowAction.place(CGRect(x: 0, y: 0, width: 2.0 / 3, height: 1), in: v))
+        let half = WindowAction.place(CGRect(x: 0, y: 0, width: 0.5, height: 1), in: v)
+        check(.leftHalf, expect: half)
+        if let repeated = WindowAction.leftHalf.shortcutFrame(current: half, on: screen, displays: WindowManager.screens()) {
+            check(.leftHalf, expect: repeated)
+        }
+        // Continue on the original display even if the second press crossed to a neighbor.
+        check(.restore, expect: start)
         check(.bottomRight, expect: WindowAction.place(CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5), in: v))
         check(.lastThird, expect: WindowAction.place(CGRect(x: 2.0 / 3, y: 0, width: 1.0 / 3, height: 1), in: v))
         check(.maximize, expect: v)
