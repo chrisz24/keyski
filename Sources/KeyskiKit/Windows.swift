@@ -123,17 +123,22 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
 
     /// Repeating a half toward a shared edge crosses to the near half of the adjacent display.
     /// If multiple displays touch that edge, prefer the longest shared segment.
-    package func shortcutFrame(current: CGRect, on source: WindowDisplay, displays: [WindowDisplay]) -> CGRect? {
+    package func shortcutFrame(current: CGRect, on source: WindowDisplay, displays: [WindowDisplay],
+                                resize: Bool = true) -> CGRect? {
+        let local = resize ? frame(current: current, visible: source.visible)
+                           : moveOnly(current, in: source.visible)
         let landing: WindowAction
         switch self {
         case .leftHalf: landing = .rightHalf
         case .rightHalf: landing = .leftHalf
         case .topHalf: landing = .bottomHalf
         case .bottomHalf: landing = .topHalf
-        default: return frame(current: current, visible: source.visible)
+        default: return local
         }
 
-        if halfFraction(of: current, in: source.visible) == 0.5 {
+        let atEdge = resize ? halfFraction(of: current, in: source.visible) == 0.5
+                            : local?.origin == current.origin
+        if atEdge {
             let a = source.full
             var bestOverlap: CGFloat = 0
             var neighbor: WindowDisplay?
@@ -153,10 +158,33 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
                 }
             }
             if let neighbor {
+                if !resize {
+                    let moved = Self.move(current, from: source.visible, to: neighbor.visible, resize: false)
+                    return landing.moveOnly(moved, in: neighbor.visible)
+                }
                 return landing.frame(current: current, visible: neighbor.visible, cycle: false)
             }
         }
-        return frame(current: current, visible: source.visible)
+        return local
+    }
+
+    /// Align the window with the requested edges, leaving the other axis alone.
+    private func moveOnly(_ current: CGRect, in v: CGRect) -> CGRect? {
+        switch self {
+        case .maximize, .almostMaximize, .maximizeHeight, .restore, .nextDisplay, .previousDisplay:
+            return frame(current: current, visible: v)
+        default: break
+        }
+        guard let unit = unitRect else { return nil }
+        func align(_ start: CGFloat, _ length: CGFloat, _ origin: CGFloat, _ available: CGFloat,
+                   _ offset: CGFloat, _ fraction: CGFloat) -> CGFloat {
+            let travel = max(0, available - length)
+            if fraction == 1 { return min(max(start, origin), origin + travel) }
+            return (origin + travel * offset / (1 - fraction)).rounded()
+        }
+        return CGRect(x: align(current.minX, current.width, v.minX, v.width, unit.minX, unit.width),
+                      y: align(current.minY, current.height, v.minY, v.height, unit.minY, unit.height),
+                      width: current.width, height: current.height)
     }
 
     /// Fractions a half cycles through.
@@ -199,7 +227,17 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
     }
 
     /// Moves `frame` from one screen to another, keeping its relative position and size (shrunk to fit).
-    public static func move(_ frame: CGRect, from source: CGRect, to target: CGRect) -> CGRect {
+    public static func move(_ frame: CGRect, from source: CGRect, to target: CGRect, resize: Bool = true) -> CGRect {
+        if !resize {
+            // Preserve the fraction of available travel so edge-aligned windows stay aligned.
+            func map(_ offset: CGFloat, _ length: CGFloat, _ old: CGFloat, _ new: CGFloat) -> CGFloat {
+                let progress = old > length ? min(1, max(0, offset / (old - length))) : 0.5
+                return (progress * max(0, new - length)).rounded()
+            }
+            return CGRect(x: target.minX + map(frame.minX - source.minX, frame.width, source.width, target.width),
+                          y: target.minY + map(frame.minY - source.minY, frame.height, source.height, target.height),
+                          width: frame.width, height: frame.height)
+        }
         let width = min(frame.width / source.width * target.width, target.width)
         let height = min(frame.height / source.height * target.height, target.height)
         var x = target.minX + (frame.minX - source.minX) / source.width * target.width

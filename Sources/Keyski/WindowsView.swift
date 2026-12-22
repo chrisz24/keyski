@@ -16,6 +16,16 @@ struct WindowsView: View {
             Divider()
             List(selection: $selection) {
                 Section {
+                    Toggle("Resize windows when moving with shortcuts", isOn: $model.resizeWindowsOnMove)
+                        .selectionDisabled()
+                    Toggle("Restore original size when dragging a snapped window away", isOn: $model.restoreSizeOnDrag)
+                        .selectionDisabled()
+                } header: {
+                    Text("Window Size")
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                Section {
                     snapping
                 } header: {
                     Text("Drag to Snap")
@@ -41,7 +51,9 @@ struct WindowsView: View {
                     Text("Shortcuts")
                 } footer: {
                     if !rules.isEmpty {
-                        Text("Repeat a half shortcut to move across a shared display edge. At an outside edge, it cycles through ½, ⅔ and ⅓.")
+                        Text(model.resizeWindowsOnMove
+                             ? "Repeat a half shortcut to move across a shared display edge. At an outside edge, it cycles through ½, ⅔ and ⅓."
+                             : "Half shortcuts move to an edge. Repeat to cross to the next display. Fill Screen, Almost Fill, Full Height and Restore still resize.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

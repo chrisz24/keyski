@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — 2026-12-22
+
+- In Windows → Window Size, turn off “Resize windows when moving with shortcuts” to keep a window’s size when moving it to an edge, corner or another display.
+- Turn off “Restore original size when dragging a snapped window away” to keep its snapped size as you drag. Both switches start on and are saved separately on each Mac.
+
 ## 0.4.1 — 2026-12-22
 
 - Repeat a half-window shortcut toward another display to move the window onto that display’s nearest half. At outside edges, repeated presses still cycle through ½, ⅔ and ⅓.

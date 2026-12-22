@@ -9,6 +9,7 @@ import SwiftUI
 /// window under the pointer through Accessibility when a drag starts.
 @MainActor
 final class SnapController {
+    var restoreSizeOnDrag = true
     private let windows: WindowManager
     private var settings = SnapSettings()
     private var monitor: Any?
@@ -125,6 +126,7 @@ final class SnapController {
     private func restoreSizeIfSnapped(_ window: AXUIElement, frame: CGRect, start: CGRect) -> CGRect? {
         guard let original = windows.restoreFrame(for: window, current: start) else { return nil }
         windows.forget(window)
+        guard restoreSizeOnDrag else { return nil }
         let p = WindowManager.mouseLocation
         let ratio = frame.width > 0 ? (p.x - frame.minX) / frame.width : 0.5
         WindowManager.setSize(original.size, of: window)

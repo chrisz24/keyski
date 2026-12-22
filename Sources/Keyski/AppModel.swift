@@ -98,6 +98,8 @@ final class AppModel {
     init(store: RuleStore = RuleStore(url: RuleStore.defaultURL), environment: AppEnvironment = .live) {
         self.store = store
         self.environment = environment
+        resizeWindowsOnMove = environment.defaults.object(forKey: DefaultsKey.resizeWindowsOnMove) as? Bool ?? true
+        restoreSizeOnDrag = environment.defaults.object(forKey: DefaultsKey.restoreSizeOnDrag) as? Bool ?? true
         replacements = environment.defaults.data(forKey: "textReplacements").flatMap {
             try? JSONDecoder().decode([TextReplacement].self, from: $0)
         } ?? [TextReplacement(trigger: "date", kind: .date, isEnabled: false)]
@@ -127,6 +129,8 @@ final class AppModel {
 
     func start() {
         if environment.isDemo { startDemo(); return }
+        windowManager.resizeOnMove = resizeWindowsOnMove
+        snapper.restoreSizeOnDrag = restoreSizeOnDrag
         let windows = windowManager
         engine.setMenuHandler { path, app in AppMenus.run(path, bundleID: app) }
         engine.setWindowHandler { action in windows.perform(action) }
@@ -417,6 +421,20 @@ final class AppModel {
 
     /// macOS's own "drag windows to screen edges to tile" (Desktop & Dock), which fights drag-to-snap.
     private(set) var systemTilingOn = AppModel.readSystemTiling()
+
+    var resizeWindowsOnMove: Bool {
+        didSet {
+            defaults.set(resizeWindowsOnMove, forKey: DefaultsKey.resizeWindowsOnMove)
+            windowManager.resizeOnMove = resizeWindowsOnMove
+        }
+    }
+
+    var restoreSizeOnDrag: Bool {
+        didSet {
+            defaults.set(restoreSizeOnDrag, forKey: DefaultsKey.restoreSizeOnDrag)
+            snapper.restoreSizeOnDrag = restoreSizeOnDrag
+        }
+    }
 
     var snapping: SnapSettings { document.snapping }
 

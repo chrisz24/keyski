@@ -16,6 +16,7 @@ final class WindowManager {
     }
 
     private var history: [History] = []
+    var resizeOnMove = true
 
     // MARK: - Actions
 
@@ -42,18 +43,22 @@ final class WindowManager {
         case .nextDisplay, .previousDisplay:
             guard screens.count > 1, let i = screens.firstIndex(where: { $0.full == screen.full }) else { NSSound.beep(); return }
             let next = screens[(i + (action == .nextDisplay ? 1 : screens.count - 1)) % screens.count]
-            target = WindowAction.move(current, from: screen.visible, to: next.visible)
+            target = WindowAction.move(current, from: screen.visible, to: next.visible, resize: resizeOnMove)
         default:
-            target = action.shortcutFrame(current: current, on: screen, displays: screens)
+            target = action.shortcutFrame(current: current, on: screen, displays: screens, resize: resizeOnMove)
         }
         guard let target else { return }
-        place(window, at: target, before: current)
+        place(window, at: target, before: current, positionOnly: target.size == current.size)
     }
 
     /// Moves a window to `target`, remembering `before` as the frame Restore goes back to.
-    func place(_ window: AXUIElement, at target: CGRect, before: CGRect) {
+    func place(_ window: AXUIElement, at target: CGRect, before: CGRect, positionOnly: Bool = false) {
         remember(window, before: before)
-        Self.setFrame(target, of: window)
+        if positionOnly {
+            Self.setPosition(target.origin, of: window)
+        } else {
+            Self.setFrame(target, of: window)
+        }
         if let i = historyIndex(window) { history[i].lastSet = Self.frame(of: window) ?? target }
     }
 

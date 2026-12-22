@@ -71,6 +71,34 @@ struct WindowLayoutTests {
                 CGRect(x: 1440, y: 200, width: 500, height: 800))
     }
 
+    @Test func moveOnlyAlignsWithoutCyclingOrResizing() {
+        let screen = WindowDisplay(full: visible, visible: visible)
+        func move(_ action: WindowAction, _ current: CGRect) -> CGRect {
+            action.shortcutFrame(current: current, on: screen, displays: [screen], resize: false)!
+        }
+        let right = move(.rightHalf, somewhere)
+        #expect(right == CGRect(x: 640, y: 200, width: 800, height: 500))
+        #expect(move(.rightHalf, right) == right)
+        #expect(move(.bottomLeft, somewhere) == CGRect(x: 0, y: 400, width: 800, height: 500))
+        #expect(move(.centerThird, somewhere) == CGRect(x: 320, y: 200, width: 800, height: 500))
+        #expect(move(.maximize, somewhere) == visible)
+    }
+
+    @Test func moveOnlyCrossesToNearEdgeAndKeepsSize() {
+        let screen = WindowDisplay(full: visible, visible: visible)
+        let large = CGRect(x: 1440, y: -100, width: 2400, height: 1250)
+        let other = WindowDisplay(full: large, visible: large)
+        let edge = CGRect(x: 640, y: 400, width: 800, height: 500)
+        let moved = WindowAction.rightHalf.shortcutFrame(current: edge, on: screen,
+                                                         displays: [screen, other], resize: false)
+        #expect(moved == CGRect(x: 1440, y: 650, width: 800, height: 500))
+        #expect(WindowAction.move(edge, from: visible, to: large, resize: false) ==
+                CGRect(x: 3040, y: 650, width: 800, height: 500))
+        let small = CGRect(x: -600, y: 0, width: 600, height: 400)
+        #expect(WindowAction.move(edge, from: visible, to: small, resize: false) ==
+                CGRect(origin: small.origin, size: edge.size))
+    }
+
     @Test func centerKeepsSizeAndFitsTheScreen() {
         #expect(WindowAction.center.frame(current: somewhere, visible: visible) == CGRect(x: 320, y: 213, width: 800, height: 500))
         let huge = CGRect(x: 0, y: 0, width: 3000, height: 2000)

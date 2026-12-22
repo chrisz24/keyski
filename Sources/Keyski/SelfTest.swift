@@ -245,6 +245,10 @@ enum SelfTest {
             results.append(("Window: \(action.title)", close, "expected \(expect), got \(got)"))
         }
         let v = screen.visible
+        manager.resizeOnMove = false
+        check(.topLeft, expect: CGRect(origin: v.origin, size: start.size))
+        check(.restore, expect: start)
+        manager.resizeOnMove = true
         let half = WindowAction.place(CGRect(x: 0, y: 0, width: 0.5, height: 1), in: v)
         check(.leftHalf, expect: half)
         if let repeated = WindowAction.leftHalf.shortcutFrame(current: half, on: screen, displays: WindowManager.screens()) {

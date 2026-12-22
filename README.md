@@ -2,7 +2,7 @@
 
 A small Mac menu bar app that remaps keys and key combinations, everywhere or per app, and moves windows with shortcuts or by dragging them to a screen edge. A clean UI: no gestures, no scripting.
 
-[**Download Keyski 0.4.1 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.1/Keyski-0.4.1.dmg) · macOS 26 or later · Apple silicon and Intel
+[**Download Keyski 0.4.2 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.2/Keyski-0.4.2.dmg) · macOS 26 or later · Apple silicon and Intel
 
 ## What it does
 - **Rules**: a shortcut (say ⌃⌥K) becomes another shortcut (⇧⌘L), or does nothing (turn off ⌘Q).
@@ -16,7 +16,8 @@ A small Mac menu bar app that remaps keys and key combinations, everywhere or pe
   - Jump Desktop on iPhone and iPad sends ⇧⌥1…0 as F1…F10. Keyski recovers the number shortcuts by default.
   - Jump Desktop on Mac can send ⌃⌥← and ⌃⌥→ as ⌃← and ⌃→. Enable *Read ⌃← and ⌃→ as ⌃⌥← and ⌃⌥→* on the receiving Mac to match and record the original shortcuts. An explicit ⌃← or ⌃→ rule wins. Otherwise, those keys can trigger the same shortcuts instead of switching Spaces. Unmatched keys pass through.
 - **iCloud sync** (Settings): keeps shortcuts in `iCloud Drive/Keyski/rules.json` for every Mac; optionally the drag-to-snap settings too; asks which copy wins when both have shortcuts (backing up this Mac's first). The pause stays per Mac. A progress bar in the main window and Settings shows when Keyski is waiting for iCloud, downloading or uploading. Setup continues automatically once the file arrives.
-- **Drag to snap**: drag a window's title bar to a screen edge or corner; a preview shows where it goes, and letting go puts it there. Each of the 8 zones is set on the Windows page (defaults: sides → halves, top → fill, corners → quarters, bottom → nothing). Dragging a snapped window away gives it back its old size. If macOS's own *Drag windows to screen edges to tile* is on, the page says so.
+- **Windows → Window Size** has two switches on each Mac. Turn off shortcut resizing to move windows to edges, corners or other displays at their current size. Fill, Almost Fill, Full Height and Restore still resize. Turn off size restoration to keep a snapped window’s size when dragging it away.
+- **Drag to snap**: drag a window's title bar to a screen edge or corner; a preview shows where it goes, and letting go puts it there. Each of the 8 zones is set on the Windows page (defaults: sides → halves, top → fill, corners → quarters, bottom → nothing). By default, dragging a snapped window away gives it back its old size. If macOS's own *Drag windows to screen edges to tile* is on, the page says so.
 
 ## Replace text as you type
 
@@ -36,7 +37,7 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-[**Download Keyski 0.4.1 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.1/Keyski-0.4.1.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
+[**Download Keyski 0.4.2 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.2/Keyski-0.4.2.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
 
 [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
