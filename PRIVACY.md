@@ -6,7 +6,7 @@ Keyski processes keyboard and window events on your Mac. It uses no analytics or
 
 ## While Keyski runs
 
-Keyski checks key codes and modifiers against your shortcuts. It uses the active app and, for remote desktop support, the process that sent the event. It checks pointer locations and window positions for snapping. It can identify the app using Secure Input to explain why shortcuts stopped working.
+Keyski checks key codes and modifiers against your shortcuts. It uses the active app and, for remote desktop support, the process that sent the event. It checks pointer locations and window positions for snapping and scaling windows between displays. It can identify the app using Secure Input to explain why shortcuts stopped working.
 
 When you enable text replacements, Keyski tracks progress through matching shortcuts in memory as you type. It sends deletion keystrokes and the replacement text to the active app without using the clipboard. Replacement shortcuts and their text are saved in local macOS preferences, outside shortcut exports and iCloud sync. Avoid storing passwords or other secrets in replacements.
 

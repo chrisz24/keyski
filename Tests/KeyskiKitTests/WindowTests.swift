@@ -90,13 +90,51 @@ struct WindowLayoutTests {
         let other = WindowDisplay(full: large, visible: large)
         let edge = CGRect(x: 640, y: 400, width: 800, height: 500)
         let moved = WindowAction.rightHalf.shortcutFrame(current: edge, on: screen,
-                                                         displays: [screen, other], resize: false)
+                                                         displays: [screen, other], resize: false, scaleBetweenDisplays: false)
         #expect(moved == CGRect(x: 1440, y: 650, width: 800, height: 500))
         #expect(WindowAction.move(edge, from: visible, to: large, resize: false) ==
                 CGRect(x: 3040, y: 650, width: 800, height: 500))
         let small = CGRect(x: -600, y: 0, width: 600, height: 400)
         #expect(WindowAction.move(edge, from: visible, to: small, resize: false) ==
                 CGRect(origin: small.origin, size: edge.size))
+    }
+
+    @Test func moveOnlyScalesAtTheSharedEdgeInBothDirections() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let large = CGRect(x: 1440, y: -100, width: 2400, height: 1400)
+        let other = WindowDisplay(full: large, visible: large)
+        let displays = [source, other]
+        let aligned = WindowAction.rightHalf.shortcutFrame(current: somewhere, on: source, displays: displays, resize: false)!
+        #expect(aligned.size == somewhere.size)
+        let moved = WindowAction.rightHalf.shortcutFrame(current: aligned, on: source, displays: displays, resize: false)!
+        #expect(moved == CGRect(x: 1440, y: 180, width: 1333, height: 800))
+        #expect(WindowAction.leftHalf.shortcutFrame(current: moved, on: other, displays: displays, resize: false) == aligned)
+    }
+
+    @Test func crossDisplaySizingCanBeDisabledIndependently() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let large = CGRect(x: 1440, y: 0, width: 2400, height: 1400)
+        let other = WindowDisplay(full: large, visible: large)
+        let half = WindowAction.rightHalf.frame(current: somewhere, visible: visible)!
+        let moved = WindowAction.rightHalf.shortcutFrame(current: half, on: source, displays: [source, other],
+                                                         resize: true, scaleBetweenDisplays: false)!
+        #expect(moved.size == half.size)
+        #expect(moved.minX == large.minX)
+    }
+
+    @Test func freeDropScalesAroundGrabPointAndFitsUsableArea() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let other = WindowDisplay(full: CGRect(x: -3000, y: -300, width: 3000, height: 1800),
+                                  visible: CGRect(x: -2940, y: -270, width: 2880, height: 1750))
+        let dropped = CGRect(x: -2000, y: -100, width: 800, height: 500)
+        let pointer = CGPoint(x: -1800, y: -80)
+        let scaled = WindowAction.scaledDrop(start: somewhere, from: source, to: other, dropped: dropped, pointer: pointer)
+        #expect(scaled == CGRect(x: -2200, y: -100, width: 1600, height: 1000))
+        #expect(WindowAction.scaledDrop(start: somewhere, from: source, to: source, dropped: somewhere, pointer: pointer) == nil)
+        let back = WindowAction.scaledDrop(start: scaled!, from: other, to: source,
+                                           dropped: CGRect(x: 800, y: 600, width: 1600, height: 1000),
+                                           pointer: CGPoint(x: 1200, y: 620))
+        #expect(back == CGRect(x: 640, y: 400, width: 800, height: 500))
     }
 
     @Test func centerKeepsSizeAndFitsTheScreen() {

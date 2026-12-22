@@ -234,20 +234,47 @@ enum SelfTest {
 
         let manager = WindowManager()
         var results: [(String, Bool, String)] = []
-        func check(_ action: WindowAction, expect: CGRect) {
-            let before = WindowManager.frame(of: window) ?? .zero
-            manager.apply(action, to: window, current: before)
+        func verifyFrame(_ name: String, expect: CGRect) {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
             let got = WindowManager.frame(of: window) ?? .zero
             // Apps and macOS may trim a point or two (a window can't overlap the Dock by even one row).
             let close = abs(got.minX - expect.minX) <= 2 && abs(got.minY - expect.minY) <= 2
                 && abs(got.width - expect.width) <= 2 && abs(got.height - expect.height) <= 2
-            results.append(("Window: \(action.title)", close, "expected \(expect), got \(got)"))
+            results.append(("Window: \(name)", close, "expected \(expect), got \(got)"))
+        }
+        func check(_ action: WindowAction, expect: CGRect) {
+            let before = WindowManager.frame(of: window) ?? .zero
+            manager.apply(action, to: window, current: before)
+            verifyFrame(action.title, expect: expect)
         }
         let v = screen.visible
         manager.resizeOnMove = false
         check(.topLeft, expect: CGRect(origin: v.origin, size: start.size))
         check(.restore, expect: start)
+        let displays = WindowManager.screens()
+        if displays.count > 1, let i = displays.firstIndex(of: screen) {
+            let other = displays[(i + 1) % displays.count]
+            let moved = WindowAction.move(start, from: v, to: other.visible)
+            check(.nextDisplay, expect: moved)
+            check(.previousDisplay, expect: start)
+            check(.restore, expect: start)
+
+            check(.maximize, expect: v)
+            check(.nextDisplay, expect: other.visible)
+            check(.previousDisplay, expect: v)
+            check(.restore, expect: start)
+
+            // Simulate a title-bar drop on the other display without moving the user's pointer.
+            let snapper = SnapController(windows: manager)
+            let drop = CGPoint(x: other.visible.midX, y: other.visible.minY + 80)
+            let origin = CGPoint(x: drop.x - start.width / 2, y: drop.y - 10)
+            WindowManager.setPosition(origin, of: window)
+            snapper.finishDrop(window, start: start, from: screen, before: start, at: drop)
+            verifyFrame("Scale on drop", expect: CGRect(x: drop.x - moved.width / 2, y: origin.y,
+                                                        width: moved.width, height: moved.height))
+            manager.setFrame(start, of: window, from: moved)
+            verifyFrame("Return after drop", expect: start)
+        }
         manager.resizeOnMove = true
         let half = WindowAction.place(CGRect(x: 0, y: 0, width: 0.5, height: 1), in: v)
         check(.leftHalf, expect: half)

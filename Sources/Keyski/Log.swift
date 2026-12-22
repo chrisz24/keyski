@@ -29,6 +29,7 @@ enum Log {
 /// Every UserDefaults key Keyski uses (per-Mac settings that don't go in the shortcuts file).
 enum DefaultsKey {
     static let resizeWindowsOnMove = "resizeWindowsOnMove"
+    static let scaleBetweenDisplays = "scaleBetweenDisplays"
     static let restoreSizeOnDrag = "restoreSizeOnDrag"
     static let syncEnabled = "syncEnabled"
     static let syncSnapping = "syncSnapping"

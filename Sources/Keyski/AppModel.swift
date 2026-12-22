@@ -99,6 +99,7 @@ final class AppModel {
         self.store = store
         self.environment = environment
         resizeWindowsOnMove = environment.defaults.object(forKey: DefaultsKey.resizeWindowsOnMove) as? Bool ?? true
+        scaleBetweenDisplays = environment.defaults.object(forKey: DefaultsKey.scaleBetweenDisplays) as? Bool ?? true
         restoreSizeOnDrag = environment.defaults.object(forKey: DefaultsKey.restoreSizeOnDrag) as? Bool ?? true
         replacements = environment.defaults.data(forKey: "textReplacements").flatMap {
             try? JSONDecoder().decode([TextReplacement].self, from: $0)
@@ -130,6 +131,7 @@ final class AppModel {
     func start() {
         if environment.isDemo { startDemo(); return }
         windowManager.resizeOnMove = resizeWindowsOnMove
+        windowManager.scaleBetweenDisplays = scaleBetweenDisplays
         snapper.restoreSizeOnDrag = restoreSizeOnDrag
         let windows = windowManager
         engine.setMenuHandler { path, app in AppMenus.run(path, bundleID: app) }
@@ -426,6 +428,14 @@ final class AppModel {
         didSet {
             defaults.set(resizeWindowsOnMove, forKey: DefaultsKey.resizeWindowsOnMove)
             windowManager.resizeOnMove = resizeWindowsOnMove
+        }
+    }
+
+    var scaleBetweenDisplays: Bool {
+        didSet {
+            defaults.set(scaleBetweenDisplays, forKey: DefaultsKey.scaleBetweenDisplays)
+            windowManager.scaleBetweenDisplays = scaleBetweenDisplays
+            updateSnapper()
         }
     }
 

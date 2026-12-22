@@ -17,6 +17,7 @@ final class WindowManager {
 
     private var history: [History] = []
     var resizeOnMove = true
+    var scaleBetweenDisplays = true
 
     // MARK: - Actions
 
@@ -38,14 +39,15 @@ final class WindowManager {
             guard let i = historyIndex(window) else { NSSound.beep(); return }
             let original = history[i].original
             history.remove(at: i)
-            Self.setFrame(original, of: window)
+            setFrame(original, of: window, from: current)
             return
         case .nextDisplay, .previousDisplay:
             guard screens.count > 1, let i = screens.firstIndex(where: { $0.full == screen.full }) else { NSSound.beep(); return }
             let next = screens[(i + (action == .nextDisplay ? 1 : screens.count - 1)) % screens.count]
-            target = WindowAction.move(current, from: screen.visible, to: next.visible, resize: resizeOnMove)
+            target = WindowAction.move(current, from: screen.visible, to: next.visible, resize: scaleBetweenDisplays)
         default:
-            target = action.shortcutFrame(current: current, on: screen, displays: screens, resize: resizeOnMove)
+            target = action.shortcutFrame(current: current, on: screen, displays: screens,
+                                          resize: resizeOnMove, scaleBetweenDisplays: scaleBetweenDisplays)
         }
         guard let target else { return }
         place(window, at: target, before: current, positionOnly: target.size == current.size)
@@ -56,10 +58,26 @@ final class WindowManager {
         remember(window, before: before)
         if positionOnly {
             Self.setPosition(target.origin, of: window)
+            if let i = historyIndex(window) { history[i].lastSet = Self.frame(of: window) ?? target }
         } else {
-            Self.setFrame(target, of: window)
+            setFrame(target, of: window, from: before)
         }
-        if let i = historyIndex(window) { history[i].lastSet = Self.frame(of: window) ?? target }
+    }
+
+    /// AppKit can still enforce the old display's size limit immediately after a move.
+    /// Retry once after it switches displays, provided the window hasn't moved again.
+    func setFrame(_ target: CGRect, of window: AXUIElement, from before: CGRect) {
+        Self.writeFrame(target, of: window)
+        let actual = Self.frame(of: window) ?? target
+        if let i = historyIndex(window) { history[i].lastSet = actual }
+        guard actual.height + 2 < target.height || actual.width + 2 < target.width else { return }
+        let screens = Self.screens()
+        guard Self.screen(for: before, in: screens) != Self.screen(for: target, in: screens) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            guard let self, Self.frame(of: window) == actual else { return }
+            Self.writeFrame(target, of: window)
+            if let i = self.historyIndex(window) { self.history[i].lastSet = Self.frame(of: window) ?? target }
+        }
     }
 
     /// The frame to go back to with Restore, if Keyski moved this window and nobody moved it since.
@@ -118,7 +136,8 @@ final class WindowManager {
     }
 
     static func screen(containing p: CGPoint) -> Screen? {
-        screens().first { $0.full.insetBy(dx: -1, dy: -1).contains(p) }
+        let displays = screens()
+        return displays.first { $0.full.contains(p) } ?? displays.first { $0.full.insetBy(dx: -1, dy: -1).contains(p) }
     }
 
     private static func area(_ r: CGRect) -> CGFloat { r.isNull ? 0 : r.width * r.height }
@@ -180,7 +199,7 @@ final class WindowManager {
 
     /// Sets size, then position, then size again: an app that refuses a size too big for the screen the
     /// window is still on accepts it once the window has moved.
-    static func setFrame(_ frame: CGRect, of window: AXUIElement) {
+    private static func writeFrame(_ frame: CGRect, of window: AXUIElement) {
         // With "enhanced user interface" on (VoiceOver and some utilities turn it on), apps animate every
         // change, and a size then position pair comes out wrong. Turn it off for the move.
         // "AXEnhancedUserInterface" is undocumented (Rectangle and others do the same); if an app ignores it,

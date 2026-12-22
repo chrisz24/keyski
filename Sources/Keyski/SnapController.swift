@@ -19,6 +19,7 @@ final class SnapController {
     private struct Drag {
         let window: AXUIElement
         let startFrame: CGRect
+        let source: WindowDisplay
         /// The frame Restore should go back to: where the drag started, or the size it had before Keyski
         /// snapped it (if dragging it away gave that size back).
         var before: CGRect
@@ -33,10 +34,12 @@ final class SnapController {
 
     init(windows: WindowManager) { self.windows = windows }
 
+    private var snapping: Bool { settings.isEnabled && !settings.zones.isEmpty }
+
     /// Turns snapping on or off and updates its zones. Only runs while Keyski has Accessibility permission.
     func update(settings: SnapSettings, active: Bool) {
         self.settings = settings
-        let shouldRun = active && settings.isEnabled && !settings.zones.isEmpty
+        let shouldRun = active && (snapping || (windows.scaleBetweenDisplays && NSScreen.screens.count > 1))
         if shouldRun, monitor == nil {
             monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
                 MainActor.assumeIsolated { self?.handle(event.type) }
@@ -61,9 +64,9 @@ final class SnapController {
                 pressedAt = nil
                 if let window = WindowManager.window(at: start), let frame = WindowManager.frame(of: window),
                    // Only a press in the top strip of the window (its title bar or toolbar) can start a move.
-                   start.y < frame.minY + 60 {
+                   start.y < frame.minY + 60, let source = WindowManager.screen(containing: start) {
                     // Compared against later frames: a window that's being moved keeps changing origin from here.
-                    drag = Drag(window: window, startFrame: frame, before: frame)
+                    drag = Drag(window: window, startFrame: frame, source: source, before: frame)
                 } else {
                     return
                 }
@@ -91,10 +94,10 @@ final class SnapController {
                 return
             }
             d.isMoving = true
-            if let original = restoreSizeIfSnapped(d.window, frame: frame, start: d.startFrame) { d.before = original }
+            if snapping, let original = restoreSizeIfSnapped(d.window, frame: frame, start: d.startFrame) { d.before = original }
         }
         let p = WindowManager.mouseLocation
-        if let screen = WindowManager.screen(containing: p), let zone = SnapZone.zone(at: p, in: screen.full),
+        if snapping, let screen = WindowManager.screen(containing: p), let zone = SnapZone.zone(at: p, in: screen.full),
            let action = settings.zones[zone], let target = action.frame(current: d.before, visible: screen.visible, cycle: false) {
             if d.zone != zone { overlay.show(WindowManager.flip(target)) }
             d.zone = zone
@@ -110,14 +113,26 @@ final class SnapController {
         overlay.hide()
         guard let d = drag else { return }
         drag = nil
-        guard d.isMoving, let zone = d.zone, let action = settings.zones[zone] else { return }
+        guard d.isMoving else { return }
+        finishDrop(d.window, start: d.startFrame, from: d.source, before: d.before, at: WindowManager.mouseLocation)
+    }
+
+    /// Resolve the destination at mouse-up. The pointer may have moved on by the time the drag settles.
+    func finishDrop(_ window: AXUIElement, start: CGRect, from source: WindowDisplay, before: CGRect, at p: CGPoint) {
+        guard let screen = WindowManager.screen(containing: p) else { return }
+        let zone = snapping ? SnapZone.zone(at: p, in: screen.full) : nil
+        let snap = zone.flatMap { settings.zones[$0] }?.frame(current: before, visible: screen.visible, cycle: false)
+        guard snap != nil || (windows.scaleBetweenDisplays && screen.full != source.full) else { return }
         // Let the window server finish the drag first, or it puts the window back where the pointer left it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [windows] in
-            let p = WindowManager.mouseLocation
-            guard let screen = WindowManager.screen(containing: p),
-                  let target = action.frame(current: d.before, visible: screen.visible, cycle: false) else { return }
-            // Remember the frame from before the drag, so Restore and dragging away bring its size back.
-            windows.place(d.window, at: target, before: d.before)
+            if let snap {
+                windows.place(window, at: snap, before: before)
+            } else if windows.scaleBetweenDisplays, let frame = WindowManager.frame(of: window),
+                      let target = WindowAction.scaledDrop(start: start, from: source, to: screen,
+                                                           dropped: frame, pointer: p) {
+                // A free drop isn't a snap. Dragging away again should keep the scaled size.
+                windows.setFrame(target, of: window, from: start)
+            }
         }
     }
 

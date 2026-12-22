@@ -124,7 +124,7 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
     /// Repeating a half toward a shared edge crosses to the near half of the adjacent display.
     /// If multiple displays touch that edge, prefer the longest shared segment.
     package func shortcutFrame(current: CGRect, on source: WindowDisplay, displays: [WindowDisplay],
-                                resize: Bool = true) -> CGRect? {
+                                resize: Bool = true, scaleBetweenDisplays: Bool = true) -> CGRect? {
         let local = resize ? frame(current: current, visible: source.visible)
                            : moveOnly(current, in: source.visible)
         let landing: WindowAction
@@ -158,11 +158,11 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
                 }
             }
             if let neighbor {
-                if !resize {
-                    let moved = Self.move(current, from: source.visible, to: neighbor.visible, resize: false)
-                    return landing.moveOnly(moved, in: neighbor.visible)
+                if resize && scaleBetweenDisplays {
+                    return landing.frame(current: current, visible: neighbor.visible, cycle: false)
                 }
-                return landing.frame(current: current, visible: neighbor.visible, cycle: false)
+                let moved = Self.move(current, from: source.visible, to: neighbor.visible, resize: scaleBetweenDisplays)
+                return landing.moveOnly(moved, in: neighbor.visible)
             }
         }
         return local
@@ -224,6 +224,19 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
         let minX = (v.minX + unit.minX * v.width).rounded(), maxX = (v.minX + unit.maxX * v.width).rounded()
         let minY = (v.minY + unit.minY * v.height).rounded(), maxY = (v.minY + unit.maxY * v.height).rounded()
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    /// Scale a free drop around the grab point on the title bar, keeping the window inside the usable area.
+    package static func scaledDrop(start: CGRect, from source: WindowDisplay, to target: WindowDisplay,
+                                   dropped: CGRect, pointer: CGPoint) -> CGRect? {
+        guard source.full != target.full, dropped.width > 0 else { return nil }
+        let v = target.visible
+        let size = move(start, from: source.visible, to: v).size
+        guard size != dropped.size else { return nil }
+        let grab = min(1, max(0, (pointer.x - dropped.minX) / dropped.width))
+        let x = min(max((pointer.x - grab * size.width).rounded(), v.minX), v.maxX - size.width)
+        let y = min(max(dropped.minY, v.minY), v.maxY - size.height)
+        return CGRect(x: x, y: y, width: size.width, height: size.height)
     }
 
     /// Moves `frame` from one screen to another, keeping its relative position and size (shrunk to fit).

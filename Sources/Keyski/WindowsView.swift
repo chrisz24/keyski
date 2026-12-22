@@ -16,7 +16,10 @@ struct WindowsView: View {
             Divider()
             List(selection: $selection) {
                 Section {
-                    Toggle("Resize windows when moving with shortcuts", isOn: $model.resizeWindowsOnMove)
+                    Toggle("Resize windows with shortcuts on the same display", isOn: $model.resizeWindowsOnMove)
+                        .selectionDisabled()
+                    Toggle("Scale windows when moving between displays", isOn: $model.scaleBetweenDisplays)
+                        .help("Shortcuts and drags keep the same share of the new display’s usable width and height.")
                         .selectionDisabled()
                     Toggle("Restore original size when dragging a snapped window away", isOn: $model.restoreSizeOnDrag)
                         .selectionDisabled()

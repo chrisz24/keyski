@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 — 2026-12-22
+
+- Windows now keep the same share of the screen when you move them between displays with a shortcut or drag them by the title bar. Dropping on a snap zone still uses that zone’s layout.
+- **Scale windows when moving between displays** is on by default in Windows → Window Size. You can turn it off independently of resizing on the same display.
+- Fixed a problem that could leave a full-height window at the smaller display’s height after moving it to a larger display.
+
 ## 0.4.2 — 2026-12-22
 
 - In Windows → Window Size, turn off “Resize windows when moving with shortcuts” to keep a window’s size when moving it to an edge, corner or another display.
