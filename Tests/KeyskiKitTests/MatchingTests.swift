@@ -211,6 +211,52 @@ struct RemoteDesktopTests {
         #expect(RemoteChange.jumpOriginal(for: KeyCombo(keyCode: 0)) == nil)
     }
 
+    @Test func jumpArrowSettingIsOptInAndLimitedToConvertedKeys() throws {
+        var settings = RemoteSettings()
+        let left = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: .control)
+        #expect(settings.treatment(of: left, from: .jumpDesktop).alternate == nil)
+        settings.set(.jumpControlOptionArrows, for: .jumpDesktop, on: true)
+        settings = try JSONDecoder().decode(RemoteSettings.self, from: JSONEncoder().encode(settings))
+        #expect(settings.treatment(of: f4, from: .jumpDesktop).alternate == optShift4)
+        for service in [nil, .screenSharing, .chromeRemoteDesktop] as [RemoteService?] {
+            #expect(settings.treatment(of: left, from: service).alternate == nil)
+        }
+        for code in [KeyCode.upArrow, KeyCode.downArrow, KeyCode.returnKey] {
+            #expect(settings.treatment(of: KeyCombo(keyCode: code, modifiers: .control), from: .jumpDesktop).alternate == nil)
+        }
+        for mods in [[], .option, [.control, .shift], [.control, .option], [.control, .command]] as [Modifiers] {
+            #expect(settings.treatment(of: KeyCombo(keyCode: left.keyCode, modifiers: mods), from: .jumpDesktop).alternate == nil)
+        }
+        settings.set(.jumpDesktop, on: false)
+        #expect(settings.treatment(of: left, from: .jumpDesktop) == (false, nil))
+        settings.set(.jumpDesktop, on: true)
+        settings.set(.leaveKeysAlone, for: .jumpDesktop, on: true)
+        #expect(settings.treatment(of: left, from: .jumpDesktop) == (true, nil))
+    }
+
+    @Test func jumpArrowsUseWindowRulesAndRespectDirectMatches() {
+        var settings = RemoteSettings()
+        settings.set(.jumpShiftOptionNumbers, for: .jumpDesktop, on: false)
+        settings.set(.jumpControlOptionArrows, for: .jumpDesktop, on: true)
+        for (code, action) in [(KeyCode.leftArrow, WindowAction.leftHalf), (KeyCode.rightArrow, .rightHalf)] {
+            let received = KeyCombo(keyCode: code, modifiers: .control)
+            let intended = KeyCombo(keyCode: code, modifiers: [.control, .option])
+            let alternate = settings.treatment(of: received, from: .jumpDesktop).alternate
+            let down = KeyEvent(.down, keyCode: code, modifiers: .control)
+            var tap = TapPolicy()
+            #expect(tap.handle(down, frontmostApp: nil, alternate: alternate).decision == .passThrough)
+            let rule = Rule(trigger: intended, action: .window(action))
+            tap.remapper.index = RuleIndex(rules: [rule])
+            #expect(tap.handle(down, frontmostApp: nil, alternate: alternate).decision == .window(action))
+            #expect(tap.handle(KeyEvent(.down, keyCode: code, modifiers: .control, isRepeat: true), frontmostApp: nil).decision == .swallow)
+            #expect(tap.handle(KeyEvent(.up, keyCode: code), frontmostApp: nil).decision == .swallow)
+            tap.remapper.index = RuleIndex(rules: [rule, Rule(trigger: received, action: .disable)])
+            #expect(tap.handle(down, frontmostApp: nil, alternate: alternate).decision == .swallow)
+            tap.isRecording = true
+            #expect(tap.handle(down, frontmostApp: nil, alternate: alternate).recorded == .some(intended))
+        }
+    }
+
     @Test func servicesAreRecognizedByHelperPath() {
         #expect(RemoteService.service(forExecutablePath: "/Applications/Jump Desktop Connect.app/Contents/MacOS/JumpConnect") == .jumpDesktop)
         #expect(RemoteService.service(forExecutablePath:

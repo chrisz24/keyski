@@ -106,7 +106,7 @@ struct SettingsView: View {
         case .remoteDesktop: RemoteDesktopView(model: model)
         case .iCloud: ICloudPane(model: model)
         case .file: FilePane(model: model)
-        case .about: AboutPane()
+        case .about: AboutPane(reportIssue: model.openIssueReport)
         }
     }
 }
@@ -286,6 +286,8 @@ private struct FilePane: View {
 }
 
 private struct AboutPane: View {
+    let reportIssue: () -> Void
+
     var body: some View {
         VStack(spacing: 8) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -301,6 +303,8 @@ private struct AboutPane: View {
             Text("Remap keys and shortcuts, everywhere or per app, and move windows.")
                 .font(.callout).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            Button("Report an Issue…", action: reportIssue)
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)

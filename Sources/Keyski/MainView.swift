@@ -108,6 +108,8 @@ struct Sidebar: View {
                     Text("Add an app to give it its own shortcuts.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .selectionDisabled()
                 }
             }

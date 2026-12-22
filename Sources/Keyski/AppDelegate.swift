@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let model: AppModel
     private var window: NSWindow?
     private var settingsWindow: NSWindow?
+    private var reportWindow: NSWindow?
     private var statusItem: NSStatusItem?
     private var launchedAtLogin = false
 
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSApp.mainMenu = makeMainMenu()
         if !model.environment.isDemo { setUpStatusItem() }  // One menu bar icon, the real app's.
         model.openSettings = { [weak self] in self?.showSettings() }
+        model.openIssueReport = { [weak self] in self?.showIssueReport() }
         model.start()
         observeModel()
         if !launchedAtLogin || !model.accessibilityGranted || model.tapFailed { showWindow() }
@@ -68,10 +70,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowWillClose(_ notification: Notification) {
         model.cancelRecording()
-        // Back to a menu-bar-only app once neither window is open, so no stray Dock icon lingers.
+        // Back to a menu-bar-only app once all windows are closed, so no stray Dock icon lingers.
         let closing = notification.object as? NSWindow
-        let stillOpen = [window, settingsWindow].contains { $0 != nil && $0 !== closing && $0!.isVisible }
+        if closing === reportWindow { reportWindow = nil }
+        let stillOpen = [window, settingsWindow, reportWindow].contains { $0 != nil && $0 !== closing && $0!.isVisible }
         if !stillOpen { NSApp.setActivationPolicy(.accessory) }
+    }
+
+    @objc private func showIssueReport() {
+        model.cancelRecording()
+        if reportWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: IssueReportView(model: model)))
+            window.title = "Report an Issue"
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.setContentSize(NSSize(width: 560, height: 560))
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.center()
+            reportWindow = window
+        }
+        NSApp.setActivationPolicy(.regular)
+        reportWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
     }
 
     @objc func showSettings() {
@@ -177,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             menu.addItem(item)
         }
         AppUpdater.shared.addCheckItem(to: menu)
+        menu.addItem(withTitle: "Report an Issue…", action: #selector(showIssueReport), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Open Keyski…", action: #selector(showWindow), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Keyski", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -246,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "About Keyski", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         AppUpdater.shared.addCheckItem(to: appMenu)
+        appMenu.addItem(withTitle: "Report an Issue…", action: #selector(showIssueReport), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())

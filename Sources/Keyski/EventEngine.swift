@@ -69,6 +69,7 @@ final class EventEngine: @unchecked Sendable {
         guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                            eventsOfInterest: mask, callback: eventTapCallback,
                                            userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
+            Log.record(.tapFailed)
             Log.engine.error("event tap couldn't be created (Accessibility or Input Monitoring missing)")
             return false
         }
@@ -88,6 +89,7 @@ final class EventEngine: @unchecked Sendable {
         let ref = TapRef(port: port, runLoop: threadRunLoop)
         tapRef.withLock { $0 = ref }
         CGEvent.tapEnable(tap: port, enable: true)
+        Log.record(.tapStarted)
         Log.engine.notice("event tap started")
         return true
     }
@@ -98,6 +100,7 @@ final class EventEngine: @unchecked Sendable {
         CGEvent.tapEnable(tap: ref.port, enable: false)
         CFMachPortInvalidate(ref.port)
         if let loop = ref.runLoop { CFRunLoopStop(loop) }
+        Log.record(.tapStopped)
         Log.engine.notice("event tap stopped")
     }
 
@@ -139,6 +142,7 @@ final class EventEngine: @unchecked Sendable {
             resetText()
             let count = state.withLock { s in s.timeouts += 1; return s.timeouts }
             if let ref = tapRef.withLock({ $0 }) { CGEvent.tapEnable(tap: ref.port, enable: true) }
+            Log.record(type == .tapDisabledByTimeout ? .tapTimeout : .tapDisabled)
             Log.engine.error("event tap was disabled by macOS (\(type == .tapDisabledByTimeout ? "timeout" : "user input", privacy: .public), #\(count)); re-enabled")
             return Unmanaged.passUnretained(event)
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:

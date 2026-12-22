@@ -21,15 +21,18 @@ struct ScopeView: View {
                 } description: {
                     Text(emptyText)
                 } actions: {
-                    Button("Add Shortcut") { model.addRule(to: item) }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut("n", modifiers: .command)
-                    // A second Mac starts empty: point it to the shortcuts already in iCloud.
-                    if item == .allApps, model.document.rules.isEmpty, !model.sync.isEnabled, model.sync.progress == nil, model.sync.driveAvailable {
-                        Button("Have shortcuts on another Mac? Turn On iCloud Sync…") { SyncActions.turnOn(model) }
-                            .buttonStyle(.link)
+                    VStack(spacing: 12) {
+                        Button("Add Shortcut") { model.addRule(to: item) }
+                            .buttonStyle(.borderedProminent)
+                            .keyboardShortcut("n", modifiers: .command)
+                        // A second Mac starts empty: point it to the shortcuts already in iCloud.
+                        if item == .allApps, model.document.rules.isEmpty, !model.sync.isEnabled, model.sync.progress == nil, model.sync.driveAvailable {
+                            Button("Have shortcuts on another Mac? Turn On iCloud Sync…") { SyncActions.turnOn(model) }
+                                .buttonStyle(.link)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 list
             }

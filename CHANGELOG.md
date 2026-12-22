@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-22
 
+- Report an issue from the menu bar or Settings → About. Review optional diagnostics before drafting an email, copying the report or saving it locally.
 - Add custom text and smart date and time replacements in Settings → Text Replacements.
+- Recover Control–Option–Left and Right when Jump Desktop for Mac drops Option. Turn this on in Settings › Remote Desktop › Jump Desktop.
+- Fix the first-open layout so the iCloud link and sidebar hint fit in the window.
 
 ## 0.3.1 — 2026-12-14
 

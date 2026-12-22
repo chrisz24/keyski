@@ -78,8 +78,9 @@ final class AppModel {
     /// base, so the next pull restores the iCloud shortcuts instead of pushing the empty set as deletions.
     @ObservationIgnored private var localFileReset = false
     var showOnboarding = false
-    /// Opens the Settings window (set by the app delegate, which owns the windows).
+    /// These windows are owned by the app delegate.
     @ObservationIgnored var openSettings: () -> Void = {}
+    @ObservationIgnored var openIssueReport: () -> Void = {}
     /// The rule whose editor sheet is open.
     var editingRuleID: UUID?
 
@@ -106,11 +107,13 @@ final class AppModel {
         } catch let error as KeyskiDocumentError {
             // A newer Keyski's file (a higher format, or an action this build doesn't know): leave it untouched
             // (opening it in that version again loses nothing) and don't save over it from this one.
+            Log.record(.loadFailed, error: error)
             document = KeyskiDocument()
             saveBlocked = "Your shortcuts were saved by a newer version of Keyski. This version can't read them "
                 + "(\(error.localizedDescription)), so it won't save any changes. Install the newer Keyski to use them."
             errorMessage = saveBlocked
         } catch {
+            Log.record(.loadFailed, error: error)
             document = KeyskiDocument()
             localFileReset = true
             let moved = try? store.quarantine()
@@ -230,7 +233,10 @@ final class AppModel {
 
     var isPaused: Bool {
         get { document.isPaused }
-        set { mutate { $0.isPaused = newValue } }
+        set {
+            Log.record(newValue ? .paused : .resumed)
+            mutate { $0.isPaused = newValue }
+        }
     }
 
     // MARK: - Editing
@@ -261,7 +267,7 @@ final class AppModel {
             try store.save(document)
         } catch {
             errorMessage = "Keyski couldn't save your shortcuts: \(error.localizedDescription)"
-            Log.store.error("save failed: \(error.localizedDescription, privacy: .public)")
+            Log.failure(.saveFailed, error: error, logger: Log.store)
         }
     }
 

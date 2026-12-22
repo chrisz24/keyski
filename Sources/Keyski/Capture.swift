@@ -98,6 +98,8 @@ enum Capture {
             settingsScreen("settings-icloud", .iCloud),
             settingsScreen("settings-file", .file),
             settingsScreen("settings-about", .about),
+            Screen(name: "report-issue", size: NSSize(width: 560, height: 560), title: "Report an Issue",
+                   view: { AnyView(IssueReportView(model: $0)) }),
         ]
     }
 

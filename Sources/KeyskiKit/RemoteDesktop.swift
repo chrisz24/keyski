@@ -35,7 +35,7 @@ public enum RemoteService: String, CaseIterable, Identifiable, Hashable, Sendabl
     /// The changes Keyski can make for this service, in display order.
     public var changes: [RemoteChange] {
         switch self {
-        case .jumpDesktop: [.jumpShiftOptionNumbers, .leaveKeysAlone]
+        case .jumpDesktop: [.jumpShiftOptionNumbers, .jumpControlOptionArrows, .leaveKeysAlone]
         case .screenSharing, .chromeRemoteDesktop: [.leaveKeysAlone]
         }
     }
@@ -55,6 +55,8 @@ public enum RemoteService: String, CaseIterable, Identifiable, Hashable, Sendabl
 public enum RemoteChange: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// Jump's iPhone/iPad apps send ⇧⌥1…0 as F1…F10.
     case jumpShiftOptionNumbers
+    /// Jump’s Mac profile can send ⌃⌥←/→ as ⌃←/→ to switch Spaces.
+    case jumpControlOptionArrows
     /// Let keys from the service through untouched, ignoring every shortcut.
     case leaveKeysAlone
 
@@ -63,6 +65,7 @@ public enum RemoteChange: String, CaseIterable, Identifiable, Hashable, Sendable
     public var title: String {
         switch self {
         case .jumpShiftOptionNumbers: "Read ⇧⌥ + number as typed"
+        case .jumpControlOptionArrows: "Read ⌃← and ⌃→ as ⌃⌥← and ⌃⌥→"
         case .leaveKeysAlone: "Don't remap keys from this service"
         }
     }
@@ -71,6 +74,7 @@ public enum RemoteChange: String, CaseIterable, Identifiable, Hashable, Sendable
     public var shortTitle: String {
         switch self {
         case .jumpShiftOptionNumbers: "⇧⌥ + number fix"
+        case .jumpControlOptionArrows: "⌃⌥ arrow fix"
         case .leaveKeysAlone: "keys left alone"
         }
     }
@@ -81,6 +85,10 @@ public enum RemoteChange: String, CaseIterable, Identifiable, Hashable, Sendable
             "Jump's iPhone and iPad apps send ⇧⌥1 … ⇧⌥0 as F1 … F10, because those keyboards have no function keys. "
                 + "With this on, a shortcut that uses ⇧⌥ + a number works from Jump, and recording one from Jump records what you pressed. "
                 + "Keys that no shortcut uses still arrive as F-keys."
+        case .jumpControlOptionArrows:
+            "Jump on Mac can drop Option from Control–Option–Left and Right. Turn this on to use and record those shortcuts. "
+                + "A matching Control–Arrow shortcut takes priority. Otherwise, pressing Control–Left or Right in Jump can also trigger "
+                + "your Control–Option shortcut instead of switching Spaces."
         case .leaveKeysAlone:
             "Keys typed in a remote session reach apps exactly as sent, and none of your shortcuts apply to them. "
                 + "Your shortcuts still work on this Mac's own keyboard."
@@ -90,7 +98,7 @@ public enum RemoteChange: String, CaseIterable, Identifiable, Hashable, Sendable
     public var defaultOn: Bool {
         switch self {
         case .jumpShiftOptionNumbers: true
-        case .leaveKeysAlone: false
+        case .jumpControlOptionArrows, .leaveKeysAlone: false
         }
     }
 
@@ -148,7 +156,13 @@ public struct RemoteSettings: Codable, Hashable, Sendable {
     public func treatment(of combo: KeyCombo, from service: RemoteService?) -> (leaveAlone: Bool, alternate: KeyCombo?) {
         guard let service else { return (false, nil) }
         if isActive(.leaveKeysAlone, for: service) { return (true, nil) }
-        if service == .jumpDesktop, isActive(.jumpShiftOptionNumbers, for: service) {
+        guard service == .jumpDesktop else { return (false, nil) }
+        if combo.modifiers == .control,
+           combo.keyCode == KeyCode.leftArrow || combo.keyCode == KeyCode.rightArrow,
+           isActive(.jumpControlOptionArrows, for: service) {
+            return (false, KeyCombo(keyCode: combo.keyCode, modifiers: [.control, .option]))
+        }
+        if combo.modifiers.isEmpty, isActive(.jumpShiftOptionNumbers, for: service) {
             return (false, RemoteChange.jumpOriginal(for: combo))
         }
         return (false, nil)

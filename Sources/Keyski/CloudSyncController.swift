@@ -88,7 +88,7 @@ final class CloudSyncController {
             try data.write(to: baseURL, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: baseURL.path)
         } catch {
-            Log.sync.error("Couldn't keep the iCloud merge base: \(error.localizedDescription, privacy: .public)")
+            Log.failure(.mergeBaseFailed, error: error, logger: Log.sync)
         }
     }
 
@@ -448,7 +448,7 @@ final class CloudSyncController {
             if !updateUploadStatus() { status = .synced(Date(), note: note) }
         case .failure(let error):
             status = .problem("Couldn't write to iCloud Drive: \(error.localizedDescription)")
-            Log.sync.error("iCloud write failed: \(error.localizedDescription, privacy: .public)")
+            Log.failure(.cloudWriteFailed, error: error, logger: Log.sync)
         }
     }
 
@@ -472,11 +472,11 @@ final class CloudSyncController {
                 try FileManager.default.moveItem(at: from, to: to)
                 moved = true
             } catch {
-                Log.sync.error("Couldn't set the unreadable iCloud copy aside: \(error.localizedDescription, privacy: .public)")
+                Log.failure(.cloudBackupFailed, error: error, logger: Log.sync)
             }
         }
         if let coordinationError {
-            Log.sync.error("Couldn't set the unreadable iCloud copy aside: \(coordinationError.localizedDescription, privacy: .public)")
+            Log.failure(.cloudBackupFailed, error: coordinationError, logger: Log.sync)
         }
         return moved && coordinationError == nil
     }
@@ -491,7 +491,7 @@ final class CloudSyncController {
         var data: Data?
         var error: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { data = try? Data(contentsOf: $0) }
-        if let error { Log.sync.error("iCloud read failed: \(error.localizedDescription, privacy: .public)") }
+        if let error { Log.failure(.cloudReadFailed, error: error, logger: Log.sync) }
         return data
     }
 
