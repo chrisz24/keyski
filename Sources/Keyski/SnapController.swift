@@ -98,7 +98,7 @@ final class SnapController {
         }
         let p = WindowManager.mouseLocation
         if snapping, let screen = WindowManager.screen(containing: p), let zone = SnapZone.zone(at: p, in: screen.full),
-           let action = settings.zones[zone], let target = action.frame(current: d.before, visible: screen.visible, cycle: false) {
+           let action = settings.zones[zone], let target = action.frame(current: d.before, visible: screen.visible) {
             if d.zone != zone { overlay.show(WindowManager.flip(target)) }
             d.zone = zone
         } else {
@@ -121,7 +121,7 @@ final class SnapController {
     func finishDrop(_ window: AXUIElement, start: CGRect, from source: WindowDisplay, before: CGRect, at p: CGPoint) {
         guard let screen = WindowManager.screen(containing: p) else { return }
         let zone = snapping ? SnapZone.zone(at: p, in: screen.full) : nil
-        let snap = zone.flatMap { settings.zones[$0] }?.frame(current: before, visible: screen.visible, cycle: false)
+        let snap = zone.flatMap { settings.zones[$0] }?.frame(current: before, visible: screen.visible)
         guard snap != nil || (windows.scaleBetweenDisplays && screen.full != source.full) else { return }
         // Let the window server finish the drag first, or it puts the window back where the pointer left it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [windows] in

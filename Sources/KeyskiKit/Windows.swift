@@ -99,9 +99,7 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
 
     /// The window's new frame on a screen whose usable area (without menu bar and Dock) is `visible`.
     /// Nil for actions that need more than one screen's geometry (restore, displays).
-    ///
-    /// With `cycle`, pressing a half again cycles its size: ½ → ⅔ → ⅓ → ½. Drag-to-snap turns it off.
-    public func frame(current: CGRect, visible: CGRect, cycle: Bool = true) -> CGRect? {
+    public func frame(current: CGRect, visible: CGRect) -> CGRect? {
         switch self {
         case .restore, .nextDisplay, .previousDisplay:
             return nil
@@ -113,16 +111,12 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
             let width = min(current.width, visible.width)
             let x = min(max(current.minX, visible.minX), visible.maxX - width)
             return CGRect(x: x.rounded(), y: visible.minY, width: width, height: visible.height)
-        case .leftHalf, .rightHalf, .topHalf, .bottomHalf:
-            let fraction = cycle ? Self.nextFraction(after: halfFraction(of: current, in: visible)) : Self.cycle[0]
-            return halfFrame(fraction: fraction, visible: visible)
         default:
             return unitRect.map { Self.place($0, in: visible) }
         }
     }
 
-    /// Repeating a half toward a shared edge crosses to the near half of the adjacent display.
-    /// If multiple displays touch that edge, prefer the longest shared segment.
+    /// Repeating a half moves to the facing half of the next display in that row or column.
     package func shortcutFrame(current: CGRect, on source: WindowDisplay, displays: [WindowDisplay],
                                 resize: Bool = true, scaleBetweenDisplays: Bool = true) -> CGRect? {
         let local = resize ? frame(current: current, visible: source.visible)
@@ -136,36 +130,40 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
         default: return local
         }
 
-        let atEdge = resize ? halfFraction(of: current, in: source.visible) == 0.5
-                            : local?.origin == current.origin
-        if atEdge {
-            let a = source.full
-            var bestOverlap: CGFloat = 0
-            var neighbor: WindowDisplay?
-            for display in displays {
-                let b = display.full
-                let overlap: CGFloat
-                switch self {
-                case .leftHalf where a.minX == b.maxX, .rightHalf where a.maxX == b.minX:
-                    overlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
-                case .topHalf where a.minY == b.maxY, .bottomHalf where a.maxY == b.minY:
-                    overlap = min(a.maxX, b.maxX) - max(a.minX, b.minX)
-                default: continue
-                }
-                if overlap > bestOverlap {
-                    neighbor = display
-                    bestOverlap = overlap
-                }
-            }
-            if let neighbor {
-                if resize && scaleBetweenDisplays {
-                    return landing.frame(current: current, visible: neighbor.visible, cycle: false)
-                }
-                let moved = Self.move(current, from: source.visible, to: neighbor.visible, resize: scaleBetweenDisplays)
-                return landing.moveOnly(moved, in: neighbor.visible)
-            }
+        guard let local else { return nil }
+        let atEdge = resize ? Self.matchesHalf(current, target: local) : local.origin == current.origin
+        guard atEdge, let neighbor = nextScreen(from: source.full, displays: displays) else { return local }
+        if resize && scaleBetweenDisplays {
+            return landing.frame(current: current, visible: neighbor.visible)
         }
-        return local
+        let moved = Self.move(current, from: source.visible, to: neighbor.visible, resize: scaleBetweenDisplays)
+        return landing.moveOnly(moved, in: neighbor.visible)
+    }
+
+    /// Prefer the nearest display ahead, then wrap to the far end of the row or column.
+    /// When several displays share an edge, choose the longest overlap. A corner alone doesn't count.
+    private func nextScreen(from a: CGRect, displays: [WindowDisplay]) -> WindowDisplay? {
+        var best: (screen: WindowDisplay, rank: (Int, CGFloat, CGFloat))?
+        for display in displays where display.full != a {
+            let b = display.full
+            let gap: CGFloat
+            let overlap: CGFloat
+            switch self {
+            case .leftHalf, .rightHalf:
+                gap = self == .rightHalf ? b.minX - a.maxX : a.minX - b.maxX
+                overlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
+            case .topHalf, .bottomHalf:
+                gap = self == .bottomHalf ? b.minY - a.maxY : a.minY - b.maxY
+                overlap = min(a.maxX, b.maxX) - max(a.minX, b.minX)
+            default: return nil
+            }
+            guard overlap > 0 else { continue }
+            // A negative gap is behind us. The most negative is the opposite outer edge.
+            let rank = (gap < 0 ? 1 : 0, gap, -overlap)
+            if let best, best.rank <= rank { continue }
+            best = (display, rank)
+        }
+        return best?.screen
     }
 
     /// Align the window with the requested edges, leaving the other axis alone.
@@ -187,36 +185,11 @@ public enum WindowAction: String, CaseIterable, Hashable, Sendable, Codable {
                       width: current.width, height: current.height)
     }
 
-    /// Fractions a half cycles through.
-    static let cycle: [CGFloat] = [1.0 / 2, 2.0 / 3, 1.0 / 3]
-
-    static func nextFraction(after current: CGFloat?) -> CGFloat {
-        guard let current, let i = cycle.firstIndex(where: { abs($0 - current) < 0.001 }) else { return cycle[0] }
-        return cycle[(i + 1) % cycle.count]
-    }
-
-    private func halfFrame(fraction: CGFloat, visible v: CGRect) -> CGRect {
-        let unit: CGRect = switch self {
-        case .leftHalf: CGRect(x: 0, y: 0, width: fraction, height: 1)
-        case .rightHalf: CGRect(x: 1 - fraction, y: 0, width: fraction, height: 1)
-        case .topHalf: CGRect(x: 0, y: 0, width: 1, height: fraction)
-        default: CGRect(x: 0, y: 1 - fraction, width: 1, height: fraction)
-        }
-        return Self.place(unit, in: v)
-    }
-
-    /// Which step of the cycle the window is already at for this half, if any. Allows some slack, since
-    /// apps like terminals round their size to whole rows and columns.
-    private func halfFraction(of w: CGRect, in v: CGRect) -> CGFloat? {
+    /// Terminals may round a requested half to whole rows and columns.
+    private static func matchesHalf(_ frame: CGRect, target: CGRect) -> Bool {
         let slack: CGFloat = 24
-        for fraction in Self.cycle {
-            let target = halfFrame(fraction: fraction, visible: v)
-            if abs(target.minX - w.minX) <= slack, abs(target.minY - w.minY) <= slack,
-               abs(target.width - w.width) <= slack, abs(target.height - w.height) <= slack {
-                return fraction
-            }
-        }
-        return nil
+        return abs(target.minX - frame.minX) <= slack && abs(target.minY - frame.minY) <= slack
+            && abs(target.width - frame.width) <= slack && abs(target.height - frame.height) <= slack
     }
 
     /// Scales a unit rect into `visible`, rounded to whole points.

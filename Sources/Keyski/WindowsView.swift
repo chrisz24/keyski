@@ -55,8 +55,8 @@ struct WindowsView: View {
                 } footer: {
                     if !rules.isEmpty {
                         Text(model.resizeWindowsOnMove
-                             ? "Repeat a half shortcut to move across a shared display edge. At an outside edge, it cycles through ½, ⅔ and ⅓."
-                             : "Half shortcuts move to an edge. Repeat to cross to the next display. Fill Screen, Almost Fill, Full Height and Restore still resize.")
+                             ? "Repeat a half shortcut to move to the next display. At the last display, the window wraps to the first. On one display it stays at half size."
+                             : "Half shortcuts move to an edge. Repeat to move to the next display, wrapping at the last one. Fill Screen, Almost Fill, Full Height and Restore still resize.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

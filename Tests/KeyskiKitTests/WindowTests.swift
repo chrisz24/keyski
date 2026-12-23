@@ -24,18 +24,22 @@ struct WindowLayoutTests {
         #expect(WindowAction.lastTwoThirds.frame(current: somewhere, visible: visible) == CGRect(x: 480, y: 25, width: 960, height: 875))
     }
 
-    @Test func repeatingAHalfCyclesItsWidth() {
-        let half = WindowAction.leftHalf.frame(current: somewhere, visible: visible)!
-        let twoThirds = WindowAction.leftHalf.frame(current: half, visible: visible)!
-        let third = WindowAction.leftHalf.frame(current: twoThirds, visible: visible)!
-        #expect(twoThirds.width == 960)
-        #expect(third.width == 480)
-        #expect(WindowAction.leftHalf.frame(current: third, visible: visible) == half)
-        // A window that rounds its size (a terminal) still counts as being at the half.
-        let rounded = CGRect(x: half.minX, y: half.minY, width: half.width - 7, height: half.height - 11)
-        #expect(WindowAction.leftHalf.frame(current: rounded, visible: visible)!.width == 960)
-        // Drag-to-snap doesn't cycle.
-        #expect(WindowAction.leftHalf.frame(current: half, visible: visible, cycle: false) == half)
+    @Test func repeatedHalfStaysAtHalfOnOneDisplay() {
+        let screen = WindowDisplay(full: visible, visible: visible)
+        for action in [WindowAction.leftHalf, .rightHalf, .topHalf, .bottomHalf] {
+            let half = action.frame(current: somewhere, visible: visible)!
+            #expect(action.frame(current: half, visible: visible) == half)
+            #expect(action.shortcutFrame(current: half, on: screen, displays: [screen]) == half)
+        }
+    }
+
+    @Test func terminalRoundingStillAllowsCrossingFromAHalf() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let left = visible.offsetBy(dx: -visible.width, dy: 0)
+        let other = WindowDisplay(full: left, visible: left)
+        let rounded = CGRect(x: 0, y: 25, width: 713, height: 864)
+        #expect(WindowAction.leftHalf.shortcutFrame(current: rounded, on: source, displays: [source, other]) ==
+                CGRect(x: -720, y: 25, width: 720, height: 875))
     }
 
     @Test func repeatedHalfCrossesSharedEdgesInAllDirections() {
@@ -51,9 +55,40 @@ struct WindowLayoutTests {
             let half = action.frame(current: somewhere, visible: visible)!
             #expect(action.shortcutFrame(current: somewhere, on: source, displays: displays) == half)
             let moved = action.shortcutFrame(current: half, on: source, displays: displays)!
-            #expect(moved == landing.frame(current: half, visible: other.visible, cycle: false))
+            #expect(moved == landing.frame(current: half, visible: other.visible))
             #expect(landing.shortcutFrame(current: moved, on: other, displays: displays) == half)
         }
+    }
+
+    @Test func repeatedHalfWalksThreeDisplaysAndWrapsInBothAxes() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let cases: [(WindowAction, WindowAction, CGFloat, CGFloat)] = [
+            (.rightHalf, .leftHalf, visible.width, 0), (.leftHalf, .rightHalf, -visible.width, 0),
+            (.bottomHalf, .topHalf, 0, visible.height), (.topHalf, .bottomHalf, 0, -visible.height)
+        ]
+        for (action, landing, dx, dy) in cases {
+            func display(_ step: CGFloat) -> WindowDisplay {
+                let rect = visible.offsetBy(dx: step * dx, dy: step * dy)
+                return WindowDisplay(full: rect, visible: rect)
+            }
+            let middle = display(1), last = display(2)
+            let displays = [last, source, middle]
+            var current = somewhere
+            for (screen, next) in [(source, middle), (middle, last), (last, source)] {
+                let edge = action.shortcutFrame(current: current, on: screen, displays: displays)!
+                #expect(edge == action.frame(current: somewhere, visible: screen.visible))
+                current = action.shortcutFrame(current: edge, on: screen, displays: displays)!
+                #expect(current == landing.frame(current: somewhere, visible: next.visible))
+            }
+        }
+    }
+
+    @Test func repeatedHalfIgnoresDisplaysOnTheOtherAxis() {
+        let source = WindowDisplay(full: visible, visible: visible)
+        let above = visible.offsetBy(dx: 0, dy: -visible.height)
+        let displays = [source, WindowDisplay(full: above, visible: above)]
+        let right = WindowAction.rightHalf.frame(current: somewhere, visible: visible)!
+        #expect(WindowAction.rightHalf.shortcutFrame(current: right, on: source, displays: displays) == right)
     }
 
     @Test func repeatedHalfPrefersLongestEdgeAndIgnoresCorners() {

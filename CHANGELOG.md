@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 — 2026-12-23
+
+- Press a half-screen shortcut again to move the window to the next display. At the last display, the window wraps to the opposite end of the row or column.
+- On one display, repeated presses keep the window at half size. The dedicated shortcuts for thirds and two-thirds still work.
+- Open **Help** in Keyski or from its menu bar icon for **About Keyski**, **Check for Updates…** and **Request Support…**.
+
 ## 0.4.3 — 2026-12-22
 
 - Windows now keep the same share of the screen when you move them between displays with a shortcut or drag them by the title bar. Dropping on a snap zone still uses that zone’s layout.

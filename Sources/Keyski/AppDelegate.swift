@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.cancelRecording()
         if reportWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: IssueReportView(model: model)))
-            window.title = "Report an Issue"
+            window.title = "Request Support"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 560, height: 560))
             window.isReleasedWhenClosed = false
@@ -196,10 +196,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             item.target = self
             menu.addItem(item)
         }
-        AppUpdater.shared.addCheckItem(to: menu)
-        menu.addItem(withTitle: "Report an Issue…", action: #selector(showIssueReport), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Open Keyski…", action: #selector(showWindow), keyEquivalent: "").target = self
+        menu.addItem(submenu(makeHelpMenu(), title: "Help"))
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Keyski", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
@@ -268,7 +267,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "About Keyski", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         AppUpdater.shared.addCheckItem(to: appMenu)
-        appMenu.addItem(withTitle: "Report an Issue…", action: #selector(showIssueReport), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
@@ -304,7 +302,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         main.addItem(submenu(windowMenu, title: "Window"))
         NSApp.windowsMenu = windowMenu
+
+        let help = makeHelpMenu()
+        main.addItem(submenu(help, title: "Help"))
+        NSApp.helpMenu = help
         return main
+    }
+
+    /// Each parent needs its own menu instance. Only the main one gets macOS Help search.
+    private func makeHelpMenu() -> NSMenu {
+        let help = NSMenu(title: "Help")
+        help.addItem(withTitle: "About Keyski", action: #selector(showAbout), keyEquivalent: "").target = self
+        AppUpdater.shared.addCheckItem(to: help)
+        help.addItem(withTitle: "Request Support…", action: #selector(showIssueReport), keyEquivalent: "").target = self
+        return help
+    }
+
+    @objc private func showAbout() {
+        NSApp.activate()
+        NSApp.orderFrontStandardAboutPanel(nil)
     }
 
     private func submenu(_ menu: NSMenu, title: String) -> NSMenuItem {

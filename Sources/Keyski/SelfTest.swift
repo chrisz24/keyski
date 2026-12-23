@@ -278,7 +278,12 @@ enum SelfTest {
         manager.resizeOnMove = true
         let half = WindowAction.place(CGRect(x: 0, y: 0, width: 0.5, height: 1), in: v)
         check(.leftHalf, expect: half)
-        if let repeated = WindowAction.leftHalf.shortcutFrame(current: half, on: screen, displays: WindowManager.screens()) {
+        if displays.count == 1 {
+            check(.leftHalf, expect: half)
+            let right = WindowAction.place(CGRect(x: 0.5, y: 0, width: 0.5, height: 1), in: v)
+            check(.rightHalf, expect: right)
+            check(.rightHalf, expect: right)
+        } else if let repeated = WindowAction.leftHalf.shortcutFrame(current: half, on: screen, displays: displays) {
             check(.leftHalf, expect: repeated)
         }
         // Continue on the original display even if the second press crossed to a neighbor.

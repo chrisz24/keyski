@@ -309,7 +309,7 @@ private struct AboutPane: View {
             Text("Remap keys and shortcuts, everywhere or per app, and move windows.")
                 .font(.callout).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Report an Issue…", action: reportIssue)
+            Button("Request Support…", action: reportIssue)
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

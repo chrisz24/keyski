@@ -22,15 +22,15 @@ struct IssueReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What happened?").font(.headline)
-            Text("Describe the steps and what you expected. Leave out sensitive details.")
+            Text("What do you need help with?").font(.headline)
+            Text("Ask a question or describe the problem. Leave out sensitive details.")
                 .foregroundStyle(.secondary)
             TextEditor(text: $details)
                 .font(.body)
                 .padding(6)
                 .background(.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
-                .accessibilityLabel("Issue description")
+                .accessibilityLabel("Support request")
                 .frame(minHeight: 90)
 
             HStack {
@@ -142,7 +142,7 @@ private final class ReportMail: NSObject, ObservableObject, NSSharingServiceDele
         service = mail
         mail.delegate = self
         mail.recipients = [IssueReport.recipient]
-        mail.subject = "Keyski issue report"
+        mail.subject = "Keyski support request"
         mail.perform(withItems: [report])
     }
 

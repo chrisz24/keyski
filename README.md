@@ -2,7 +2,7 @@
 
 A small Mac menu bar app that remaps keys and key combinations, everywhere or per app, and moves windows with shortcuts or by dragging them to a screen edge. A clean UI: no gestures, no scripting.
 
-[**Download Keyski 0.4.3 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.3/Keyski-0.4.3.dmg) · macOS 26 or later · Apple silicon and Intel
+[**Download Keyski 0.4.4 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.4/Keyski-0.4.4.dmg) · macOS 26 or later · Apple silicon and Intel
 
 ## What it does
 - **Rules**: a shortcut (say ⌃⌥K) becomes another shortcut (⇧⌘L), or does nothing (turn off ⌘Q).
@@ -11,7 +11,7 @@ A small Mac menu bar app that remaps keys and key combinations, everywhere or pe
 - Per-rule on/off switch, a global Active/Paused switch (toolbar or menu bar), Open at Login.
 - **Settings → Import / Export** transfers shortcuts without iCloud. Export a JSON file on one Mac and import it on the other. **Add** skips duplicates and keeps local drag-to-snap settings. **Replace All** restores shortcuts and drag-to-snap settings from the file.
 - Recording: click a field and press the keys. Esc cancels. With permission granted, system shortcuts (⌘Space, ⌘Tab…) can be recorded too. The ⌃ ⌥ ⇧ ⌘ toggles beside each field add or remove a modifier without re-recording.
-- **Windows**: a shortcut can move the front window instead of sending keys: halves, quarters, thirds, two thirds, fill, almost fill, full height, center, restore, next/previous display. Repeat a half shortcut to cross onto the nearest half of the adjacent display in that direction. At an outside edge, the shortcut cycles through ½, ⅔ and ⅓. *Add Recommended Shortcuts* sets up the usual ⌃⌥ set (arrows for halves, U I J K quarters, D F G thirds, E T two thirds, ↩ fill, C center, ⌫ restore, ⌃⌥⌘ arrows for displays), skipping keys already in use.
+- **Windows**: a shortcut can move the front window instead of sending keys: halves, quarters, thirds, two thirds, fill, almost fill, full height, center, restore, next/previous display. Repeat a half shortcut to move to the near half of the next display in that direction. At the last display, the window wraps to the opposite end of the row or column. With only one display in that direction, it stays at half size. *Add Recommended Shortcuts* sets up the usual ⌃⌥ set (arrows for halves, U I J K quarters, D F G thirds, E T two thirds, ↩ fill, C center, ⌫ restore, ⌃⌥⌘ arrows for displays), skipping keys already in use.
 - **Remote Desktop Support** (Settings › Remote Desktop) recognizes Jump Desktop, Screen Sharing (including Screens and VNC) and Chrome Remote Desktop. Settings apply to this Mac only. *Don't remap keys from this service* overrides the other options.
   - Jump Desktop on iPhone and iPad sends ⇧⌥1…0 as F1…F10. Keyski recovers the number shortcuts by default.
   - Jump Desktop on Mac can send ⌃⌥← and ⌃⌥→ as ⌃← and ⌃→. Enable *Read ⌃← and ⌃→ as ⌃⌥← and ⌃⌥→* on the receiving Mac to match and record the original shortcuts. An explicit ⌃← or ⌃→ rule wins. Otherwise, those keys can trigger the same shortcuts instead of switching Spaces. Unmatched keys pass through.
@@ -37,7 +37,7 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-[**Download Keyski 0.4.3 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.3/Keyski-0.4.3.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
+[**Download Keyski 0.4.4 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.4/Keyski-0.4.4.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
 
 [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
@@ -45,11 +45,11 @@ Try a first shortcut in TextEdit. Add TextEdit in the sidebar, click **Add Short
 
 **Upgrading from 0.2.0 or earlier?** Quit Keyski, replace the app in Applications and reopen it once. Your rules stay in Application Support.
 
-From 0.3.0, Keyski checks daily while running. Choose **Check for Updates…** from the menu bar to check now. Under **Settings → General → Software Updates**, you can turn checks off or opt into automatic downloads and installation. Keyski uses [Sparkle](https://sparkle-project.org/) to verify signed updates from updates.chrisziko.net.
+From 0.3.0, Keyski checks daily while running. Choose **Help → Check for Updates…** from the app or the Keyski menu bar icon to check now. Under **Settings → General → Software Updates**, you can turn checks off or opt into automatic downloads and installation. Keyski uses [Sparkle](https://sparkle-project.org/) to verify signed updates from updates.chrisziko.net.
 
-## Report an issue
+## Request support
 
-Choose **Report an Issue…** in the Keyski menu bar or in **Settings → About**. Describe the problem and review the optional diagnostics. Choose **Refresh** to include recent events after reproducing the issue. To send only your description, turn off **Include diagnostics**.
+Choose **Help → Request Support…** from the app or its menu bar icon. You can also open **Settings → About → Request Support…**. Ask a question or describe the problem, and review the optional diagnostics. Choose **Refresh** to include recent events after reproducing the issue. To send only your description, turn off **Include diagnostics**.
 
 **Create Email Draft…** opens a message to keyski@chrisziko.net for you to review and send. You can also copy the report or save it as a text file. Keep reports private.
 

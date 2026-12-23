@@ -1,6 +1,6 @@
 # Keyski privacy policy
 
-Effective December 22, 2026 · Mac version 0.4.0
+Effective December 23, 2026 · Mac version 0.4.4
 
 Keyski processes keyboard and window events on your Mac. It uses no analytics or advertising SDKs and requires no Keyski account.
 
@@ -18,7 +18,7 @@ The menu bar can show the most recent shortcut, its result, app or remote servic
 
 Keyski keeps up to 50 recent health events in memory until you quit. These cover the keyboard service, pause and resume, and file or sync failures. Each entry contains a time, a predefined event name and, for some failures, a numeric error code. The report also shows the app and macOS versions, permission status, Secure Input status and iCloud sync state. Diagnostics exclude keystrokes, shortcut definitions, text replacements, app names, file paths and the development shortcut log.
 
-Choose **Report an Issue** to review the diagnostics or leave them out. You can copy the report, save a text file or create a draft addressed to keyski@chrisziko.net. Keyski does not upload reports automatically. Your mail app handles the draft and delivery. If you send the email, support receives your email address and the contents you choose to share. Leave private details out of your description.
+Choose **Help → Request Support** to review the diagnostics or leave them out. You can copy the report, save a text file or create a draft addressed to keyski@chrisziko.net. Keyski does not upload reports automatically. Your mail app handles the draft and delivery. If you send the email, support receives your email address and the contents you choose to share. Leave private details out of your description.
 
 ## What you save
 
