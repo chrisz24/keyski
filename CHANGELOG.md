@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.5 — 2026-12-23
+
+- **Windows → Window Size** now has shorter labels and icons for resizing with shortcuts, scaling between displays and restoring a window’s size when you drag it away.
+- Each switch explains what its current setting does. Your settings and shortcut behavior stay the same.
+
 ## 0.4.4 — 2026-12-23
 
 - Press a half-screen shortcut again to move the window to the next display. At the last display, the window wraps to the opposite end of the row or column.

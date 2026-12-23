@@ -16,13 +16,16 @@ struct WindowsView: View {
             Divider()
             List(selection: $selection) {
                 Section {
-                    Toggle("Resize windows with shortcuts on the same display", isOn: $model.resizeWindowsOnMove)
-                        .selectionDisabled()
-                    Toggle("Scale windows when moving between displays", isOn: $model.scaleBetweenDisplays)
-                        .help("Shortcuts and drags keep the same share of the new display’s usable width and height.")
-                        .selectionDisabled()
-                    Toggle("Restore original size when dragging a snapped window away", isOn: $model.restoreSizeOnDrag)
-                        .selectionDisabled()
+                    sizeToggle("Resize with shortcuts", symbol: "keyboard", isOn: $model.resizeWindowsOnMove,
+                               on: "Windows snap to halves, thirds or quarters on this display.",
+                               off: "Windows move to an edge or corner without resizing.")
+                    sizeToggle("Scale between displays", symbol: "display.2", isOn: $model.scaleBetweenDisplays,
+                               on: "A half-screen window stays half-screen on the next display.",
+                               off: "Windows keep their size on the new display.")
+                        .help("Applies to both shortcuts and title bar drags between displays.")
+                    sizeToggle("Restore size when dragging", symbol: "arrow.uturn.backward", isOn: $model.restoreSizeOnDrag,
+                               on: "Drag a snapped window away to restore its original size.",
+                               off: "Snapped windows keep their size when you drag them away.")
                 } header: {
                     Text("Window Size")
                 }
@@ -68,6 +71,26 @@ struct WindowsView: View {
         }
     }
 
+    private func sizeToggle(_ title: String, symbol: String, isOn: Binding<Bool>, on: String, off: String) -> some View {
+        let detail = isOn.wrappedValue ? on : off
+        return Toggle(isOn: isOn) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.medium))
+                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 6)
+        .selectionDisabled()
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
             Image(systemName: "macwindow")
@@ -76,7 +99,7 @@ struct WindowsView: View {
                 .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Windows").font(.title3.weight(.semibold))
-                Text("Move and resize the window in front with a shortcut, or by dragging it to an edge.")
+                Text("Use shortcuts or drag windows into place.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -122,7 +145,7 @@ struct WindowsView: View {
 
     @ViewBuilder private var snapping: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Snap windows dragged to the screen's edges and corners",
+            Toggle("Snap to screen edges and corners",
                    isOn: Binding(get: { model.snapping.isEnabled }, set: { model.setSnappingEnabled($0) }))
                 .toggleStyle(.switch)
                 .controlSize(.small)

@@ -2,7 +2,7 @@
 
 A small Mac menu bar app that remaps keys and key combinations, everywhere or per app, and moves windows with shortcuts or by dragging them to a screen edge. A clean UI: no gestures, no scripting.
 
-[**Download Keyski 0.4.4 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.4/Keyski-0.4.4.dmg) · macOS 26 or later · Apple silicon and Intel
+[**Download Keyski 0.4.5 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.5/Keyski-0.4.5.dmg) · macOS 26 or later · Apple silicon and Intel
 
 ## What it does
 - **Rules**: a shortcut (say ⌃⌥K) becomes another shortcut (⇧⌘L), or does nothing (turn off ⌘Q).
@@ -16,7 +16,10 @@ A small Mac menu bar app that remaps keys and key combinations, everywhere or pe
   - Jump Desktop on iPhone and iPad sends ⇧⌥1…0 as F1…F10. Keyski recovers the number shortcuts by default.
   - Jump Desktop on Mac can send ⌃⌥← and ⌃⌥→ as ⌃← and ⌃→. Enable *Read ⌃← and ⌃→ as ⌃⌥← and ⌃⌥→* on the receiving Mac to match and record the original shortcuts. An explicit ⌃← or ⌃→ rule wins. Otherwise, those keys can trigger the same shortcuts instead of switching Spaces. Unmatched keys pass through.
 - **iCloud sync** (Settings): keeps shortcuts in `iCloud Drive/Keyski/rules.json` for every Mac; optionally the drag-to-snap settings too; asks which copy wins when both have shortcuts (backing up this Mac's first). The pause stays per Mac. A progress bar in the main window and Settings shows when Keyski is waiting for iCloud, downloading or uploading. Setup continues automatically once the file arrives.
-- **Windows → Window Size** has three switches on each Mac. Turn off same-display shortcut resizing to move windows to edges or corners at their current size. Fill, Almost Fill, Full Height and Restore still resize. **Scale windows when moving between displays** keeps the same share of the usable width and height when you use a shortcut or release a title-bar drag on another display. It works even with Drag to Snap off. Dropping on an active snap zone uses that zone’s layout. Turn off size restoration to keep a snapped window’s size when dragging it away on the same display.
+- **Windows → Window Size** has three switches on each Mac. Each description shows what the current setting does.
+  - **Resize with shortcuts** fits windows to a layout on the same display. Turn it off to move windows to edges or corners at their current size. Fill, Almost Fill, Full Height and Restore still resize.
+  - **Scale between displays** keeps the same share of the new screen when you use a shortcut or drag a window by its title bar. It works even with Drag to Snap off. Dropping on an active snap zone uses that zone’s layout.
+  - **Restore size when dragging** returns a snapped window to its original size when you drag it away. Turn it off to keep its snapped size.
 - **Drag to snap**: drag a window's title bar to a screen edge or corner; a preview shows where it goes, and letting go puts it there. Each of the 8 zones is set on the Windows page (defaults: sides → halves, top → fill, corners → quarters, bottom → nothing). By default, dragging a snapped window away gives it back its old size. If macOS's own *Drag windows to screen edges to tile* is on, the page says so.
 
 ## Replace text as you type
@@ -37,7 +40,7 @@ Menu shortcuts use rules format 2. Update Keyski on all synced Macs before addin
 
 ## Install on a Mac
 
-[**Download Keyski 0.4.4 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.4/Keyski-0.4.4.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
+[**Download Keyski 0.4.5 for Mac (.dmg)**](https://github.com/chrisz24/keyski/releases/download/v0.4.5/Keyski-0.4.5.dmg) and open the disk image. Drag **Keyski** onto the **Applications** folder, eject the disk image, then open Keyski from Applications. Allow Accessibility when prompted.
 
 [Permission help and uninstall instructions](CONNECTIONS.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
